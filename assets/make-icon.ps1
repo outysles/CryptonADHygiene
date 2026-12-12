@@ -31,6 +31,8 @@ function New-Frame([int]$size) {
     ) | ForEach-Object { New-Object System.Drawing.PointF $_[0], $_[1] }
     $green = New-Object System.Drawing.SolidBrush ([System.Drawing.ColorTranslator]::FromHtml('#A6FF00'))
     $g.FillPolygon($green, [System.Drawing.PointF[]]$pts)
+    # Simge: C'nin iç boşluğunda ortalanıp büyütülür (logo.svg ile aynı dönüşüm)
+    $st = $g.Save(); $g.TranslateTransform(-18.24, -17.66); $g.ScaleTransform(1.138, 1.138)
     $light = New-Object System.Drawing.SolidBrush ([System.Drawing.ColorTranslator]::FromHtml('#E4E6EA'))
     # Dizin ağacı motifi: kök düğüm, gövde, yatay dal ve iki alt düğüm
     $g.FillRectangle($light, 115, 102, 20, 16)
@@ -39,6 +41,7 @@ function New-Frame([int]$size) {
     $g.FillRectangle($light, 103, 131, 4, 7); $g.FillRectangle($light, 143, 131, 4, 7)
     $g.FillRectangle($light, 96, 138, 18, 16)
     $g.FillRectangle($light, 136, 138, 18, 16)
+    $g.Restore($st)
     $g.Dispose()
     $ms = New-Object System.IO.MemoryStream
     $bmp.Save($ms, [System.Drawing.Imaging.ImageFormat]::Png)
