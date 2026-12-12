@@ -1,57 +1,29 @@
-﻿# logo.svg ile aynı geometriden çok boyutlu Windows ikonu (app.ico) üretir.
+﻿# logo-drawing.xaml çiziminden çok boyutlu Windows ikonu (app.ico) üretir; uygulama içi logo ile birebir aynıdır.
 # Kullanım: powershell -ExecutionPolicy Bypass -File assets\make-icon.ps1
-Add-Type -AssemblyName System.Drawing
+Add-Type -AssemblyName PresentationCore, PresentationFramework, WindowsBase
 $ErrorActionPreference = 'Stop'
 $out = Join-Path $PSScriptRoot 'app.ico'
+$xaml = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'logo-drawing.xaml'))
 $sizes = 16, 24, 32, 48, 64, 128, 256
 
-function New-Frame([int]$size) {
-    $bmp = New-Object System.Drawing.Bitmap $size, $size, ([System.Drawing.Imaging.PixelFormat]::Format32bppArgb)
-    $g = [System.Drawing.Graphics]::FromImage($bmp)
-    $g.SmoothingMode = 'AntiAlias'
-    $g.PixelOffsetMode = 'HighQuality'
-    $g.Clear([System.Drawing.Color]::Transparent)
-    $s = $size / 256.0
-    $g.ScaleTransform($s, $s)
-
-    $bg = New-Object System.Drawing.SolidBrush ([System.Drawing.ColorTranslator]::FromHtml('#1C1D1F'))
-    $path = New-Object System.Drawing.Drawing2D.GraphicsPath
-    $r = 28; $d = $r * 2
-    $path.AddArc(0, 0, $d, $d, 180, 90); $path.AddArc(256 - $d, 0, $d, $d, 270, 90)
-    $path.AddArc(256 - $d, 256 - $d, $d, $d, 0, 90); $path.AddArc(0, 256 - $d, $d, $d, 90, 90)
-    $path.CloseFigure()
-    $g.FillPath($bg, $path)
-    if ($size -ge 48) {
-        $pen = New-Object System.Drawing.Pen ([System.Drawing.ColorTranslator]::FromHtml('#3A3D42')), 4
-        $g.DrawRectangle($pen, 14, 14, 228, 228)
-    }
-    $pts = @(
-        @(188,76),@(156,48),@(100,48),@(56,92),@(56,164),@(100,208),@(156,208),@(188,180),
-        @(162,160),@(146,176),@(112,176),@(88,152),@(88,104),@(112,80),@(146,80),@(162,96)
-    ) | ForEach-Object { New-Object System.Drawing.PointF $_[0], $_[1] }
-    $green = New-Object System.Drawing.SolidBrush ([System.Drawing.ColorTranslator]::FromHtml('#A6FF00'))
-    $g.FillPolygon($green, [System.Drawing.PointF[]]$pts)
-    # Simge: C'nin iç boşluğunda ortalanıp büyütülür (logo.svg ile aynı dönüşüm)
-    $st = $g.Save(); $g.TranslateTransform(-18.24, -17.66); $g.ScaleTransform(1.138, 1.138)
-    $light = New-Object System.Drawing.SolidBrush ([System.Drawing.ColorTranslator]::FromHtml('#E4E6EA'))
-    # Dizin ağacı motifi: kök düğüm, gövde, yatay dal ve iki alt düğüm
-    $g.FillRectangle($light, 115, 102, 20, 16)
-    $g.FillRectangle($light, 123, 118, 4, 10)
-    $g.FillRectangle($light, 103, 126, 44, 5)
-    $g.FillRectangle($light, 103, 131, 4, 7); $g.FillRectangle($light, 143, 131, 4, 7)
-    $g.FillRectangle($light, 96, 138, 18, 16)
-    $g.FillRectangle($light, 136, 138, 18, 16)
-    $g.Restore($st)
-    $g.Dispose()
-    $ms = New-Object System.IO.MemoryStream
-    $bmp.Save($ms, [System.Drawing.Imaging.ImageFormat]::Png)
-    $bmp.Dispose()
-    return ,$ms.ToArray()
+$frames = foreach ($sz in $sizes) {
+    $drawing = [Windows.Markup.XamlReader]::Parse($xaml)
+    $visual = New-Object Windows.Media.DrawingVisual
+    $dc = $visual.RenderOpen()
+    $dc.PushTransform((New-Object Windows.Media.ScaleTransform ($sz / 256.0), ($sz / 256.0)))
+    $dc.DrawDrawing($drawing)
+    $dc.Close()
+    $rtb = New-Object Windows.Media.Imaging.RenderTargetBitmap $sz, $sz, 96, 96, ([Windows.Media.PixelFormats]::Pbgra32)
+    $rtb.Render($visual)
+    $enc = New-Object Windows.Media.Imaging.PngBitmapEncoder
+    $enc.Frames.Add([Windows.Media.Imaging.BitmapFrame]::Create($rtb))
+    $ms = New-Object IO.MemoryStream
+    $enc.Save($ms)
+    , $ms.ToArray()
 }
 
-$frames = foreach ($sz in $sizes) { ,(New-Frame $sz) }
-$fs = [System.IO.File]::Create($out)
-$bw = New-Object System.IO.BinaryWriter $fs
+$fs = [IO.File]::Create($out)
+$bw = New-Object IO.BinaryWriter $fs
 $bw.Write([UInt16]0); $bw.Write([UInt16]1); $bw.Write([UInt16]$sizes.Count)
 $offset = 6 + 16 * $sizes.Count
 for ($i = 0; $i -lt $sizes.Count; $i++) {
