@@ -216,7 +216,7 @@ public static class AdErrors
         {
             LdapException { ErrorCode: 81 } =>
                 "Etki alanı denetleyicisine ulaşılamadı. Bu bilgisayar bir etki alanına katılmamış olabilir veya DC adı/ağ bağlantısı hatalı. " +
-                "\"Belirli DC/etki alanı\" seçeneğiyle bir sunucu adı girin ya da Demo verisi ile uygulamayı inceleyin.",
+                "\"Belirli DC/etki alanı\" seçeneğiyle bir sunucu adı veya IP adresi girin.",
             LdapException { ErrorCode: 49 } => "Kimlik bilgileri reddedildi (kullanıcı adı veya parola hatalı).",
             LdapException { ErrorCode: 85 } => "LDAP isteği zaman aşımına uğradı.",
             LdapException { ErrorCode: 8 } => "Sunucu daha güçlü kimlik doğrulama (imzalama) istiyor. LDAPS seçeneğini deneyin.",

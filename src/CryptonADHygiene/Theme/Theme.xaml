@@ -849,7 +849,7 @@
             <DrawingGroup>
                 <GeometryDrawing Brush="#1C1D1F" Geometry="M28,0 H228 A28,28 0 0 1 256,28 V228 A28,28 0 0 1 228,256 H28 A28,28 0 0 1 0,228 V28 A28,28 0 0 1 28,0 Z"/>
                 <GeometryDrawing Brush="#A6FF00" Geometry="M188 76 L156 48 H100 L56 92 V164 L100 208 H156 L188 180 L162 160 L146 176 H112 L88 152 V104 L112 80 H146 L162 96 Z"/>
-                <GeometryDrawing Brush="#E4E6EA" Geometry="M114,98 h20 v16 h-20 Z M122,114 h4 v16 h-4 Z M98,130 h54 v6 h-54 Z M104,136 h4 v4 h-4 Z M146,136 h4 v4 h-4 Z M92,140 h18 v16 h-18 Z M140,140 h18 v16 h-18 Z"/>
+                <GeometryDrawing Brush="#E4E6EA" Geometry="M115,102 h20 v16 h-20 Z M123,118 h4 v10 h-4 Z M103,126 h44 v5 h-44 Z M103,131 h4 v7 h-4 Z M143,131 h4 v7 h-4 Z M96,138 h18 v16 h-18 Z M136,138 h18 v16 h-18 Z"/>
             </DrawingGroup>
         </DrawingImage.Drawing>
     </DrawingImage>

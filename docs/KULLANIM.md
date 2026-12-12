@@ -10,7 +10,8 @@ Crypton AD Hygiene, Active Directory'deki yaygın hijyen sorunlarını **yalnız
 
 - **Geçerli etki alanı:** Oturum açmış kullanıcının etki alanına, kendi kimliğiyle (Kerberos/Negotiate) bağlanır.
 - **Belirli DC / etki alanı:** `dc01.ornek.local` veya `ornek.local` yazın.
-- **Farklı kimlik bilgisi:** `ETKİALANI\kullanici` veya `kullanici@ornek.local` ve parola. Parola yalnızca bellekte tutulur, hiçbir yere kaydedilmez.
+- **Farklı kimlik bilgisi:** kutuyu işaretleyin veya yanındaki **Düzenle** düğmesine tıklayın; açılan pencereye `ETKİALANI\kullanici` veya `kullanici@ornek.local` ve parolayı girip **Kaydet**'e basın. Kimlik bilgisi Windows DPAPI ile (geçerli Windows kullanıcısı + ek entropi) şifrelenerek veri klasöründe `credential.bin` olarak saklanır ve sonraki açılışlarda kullanılır. Pencere yeniden açıldığında kullanıcı adı dolu gelir; parola alanı boş bırakılırsa kayıtlı parola korunur. Göz simgesi parolayı geçici olarak gösterir. **Kayıtlı kimlik bilgisini sil** ile kalıcı olarak silinir. Kutunun işareti kaldırıldığında oturum açmış kullanıcıyla bağlanılır, kayıtlı bilgi silinmez.
+- Bağlantı modu, DC / etki alanı değeri ve LDAPS seçimi de kaydedilir; uygulama bir sonraki açılışta aynı ayarlarla başlar.
 - **LDAPS (636):** İşaretlenmezse LDAP 389 üzerinde Negotiate imzalama + şifreleme (signing/sealing) kullanılır.
 - **Demo verisi:** Gerçek AD olmadan arayüzü incelemek için uydurma veri. Üst çubukta kırmızı **DEMO VERİSİ** etiketi görünür.
 
@@ -37,7 +38,7 @@ Her gerçek taramada ayrıcalıklı grup üyelikleri bir anlık görüntü (JSON
 
 ## Ayarlar
 
-Eşikler (gün) ve hariç tutulan hesaplar (örn. break-glass) kullanıcı başına kaydedilir. Veri klasörü: `%LOCALAPPDATA%\CryptonADHygiene` (ortam değişkeni `CRYPTON_AD_DATA_DIR` ile değiştirilebilir). Klasörde yalnızca `settings.json` ve `snapshots\` bulunur; kimlik bilgisi yoktur.
+Eşikler (gün) ve hariç tutulan hesaplar (örn. break-glass) kullanıcı başına kaydedilir. Veri klasörü: `%LOCALAPPDATA%\CryptonADHygiene` (ortam değişkeni `CRYPTON_AD_DATA_DIR` ile değiştirilebilir). Klasörde `settings.json`, `snapshots\` ve (kaydedildiyse) DPAPI ile şifreli `credential.bin` bulunur. Ayarlar sayfası sol menüde üç bölüme ayrılmıştır: **Eşikler**, **Hariç tutulan hesaplar** ve **Veri ve gizlilik**; ilk ikisinin her birinin kendi **Kaydet ve yeniden hesapla** düğmesi vardır.
 
 ## Bilinen sınırlar
 
@@ -49,6 +50,6 @@ Eşikler (gün) ve hariç tutulan hesaplar (örn. break-glass) kullanıcı baş�
 ## Güvenlik
 
 - Salt okunur: yalnızca LDAP arama istekleri gönderilir.
-- Kimlik bilgileri saklanmaz; telemetri yoktur; hata ayrıntıları diske yazılmaz.
+- Farklı kimlik bilgisi yalnızca DPAPI ile şifreli olarak, Windows kullanıcısı başına saklanır. Aynı Windows kullanıcısıyla oturum açan herkes (veya o kullanıcı olarak çalışan bir program) bu bilgiyle tarama yapabilir; paylaşılan hesaplarda kaydetmeyin veya işiniz bitince silin. Kimlik bilgisi günlüğe yazılmaz, dışa aktarılmaz, raporlara girmez. Telemetri yoktur; hata ayrıntıları diske yazılmaz.
 - Dışa aktarılan dosyalar **hassastır** (hesap adları ve zafiyetler). Uygulama dışa aktarmadan önce onay ister. CSV'ler formül enjeksiyonuna karşı korunur (`= + - @` ile başlayan hücrelere `'` eklenir).
 - Tamamen kapanır: pencere kapatılınca süreç sonlanır.

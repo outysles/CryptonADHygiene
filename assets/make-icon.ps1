@@ -33,12 +33,12 @@ function New-Frame([int]$size) {
     $g.FillPolygon($green, [System.Drawing.PointF[]]$pts)
     $light = New-Object System.Drawing.SolidBrush ([System.Drawing.ColorTranslator]::FromHtml('#E4E6EA'))
     # Dizin ağacı motifi: kök düğüm, gövde, yatay dal ve iki alt düğüm
-    $g.FillRectangle($light, 114, 98, 20, 16)
-    $g.FillRectangle($light, 122, 114, 4, 16)
-    $g.FillRectangle($light, 98, 130, 54, 6)
-    $g.FillRectangle($light, 104, 136, 4, 4); $g.FillRectangle($light, 146, 136, 4, 4)
-    $g.FillRectangle($light, 92, 140, 18, 16)
-    $g.FillRectangle($light, 140, 140, 18, 16)
+    $g.FillRectangle($light, 115, 102, 20, 16)
+    $g.FillRectangle($light, 123, 118, 4, 10)
+    $g.FillRectangle($light, 103, 126, 44, 5)
+    $g.FillRectangle($light, 103, 131, 4, 7); $g.FillRectangle($light, 143, 131, 4, 7)
+    $g.FillRectangle($light, 96, 138, 18, 16)
+    $g.FillRectangle($light, 136, 138, 18, 16)
     $g.Dispose()
     $ms = New-Object System.IO.MemoryStream
     $bmp.Save($ms, [System.Drawing.Imaging.ImageFormat]::Png)

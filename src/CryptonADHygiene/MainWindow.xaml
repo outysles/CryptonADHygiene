@@ -11,7 +11,17 @@
     <Window.Resources>
         <DataTemplate DataType="{x:Type vm:FindingsTabViewModel}">
             <DockPanel Margin="16">
-                <TextBlock DockPanel.Dock="Top" Text="{Binding Description}" Style="{StaticResource Hint}" Margin="0,0,0,10"/>
+                <TextBlock DockPanel.Dock="Top" Text="{Binding Description}" Margin="0,0,0,10">
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock" BasedOn="{StaticResource Hint}">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding Description}" Value="">
+                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
                 <DockPanel DockPanel.Dock="Top" Margin="0,0,0,10" LastChildFill="False">
                     <TextBlock Text="Ara" Style="{StaticResource Label}" VerticalAlignment="Center" Margin="0,0,8,0"/>
                     <TextBox Width="260" Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" ToolTip="Hesap, ad, sorun veya DN içinde ara"/>
@@ -47,7 +57,7 @@
                         Visibility="{Binding IsDemo, Converter={StaticResource BoolToVis}}">
                     <TextBlock Text="DEMO VERİSİ — gerçek etki alanı değil" FontWeight="Bold" Foreground="{StaticResource Danger}"/>
                 </Border>
-                <TextBlock DockPanel.Dock="Right" Text="Salt okunur · kimlik bilgisi saklanmaz · telemetri yok" Foreground="{StaticResource TextFaint}"
+                <TextBlock DockPanel.Dock="Right" Text="Salt okunur · kimlik bilgisi DPAPI ile şifreli · telemetri yok" Foreground="{StaticResource TextFaint}"
                            FontSize="11" VerticalAlignment="Center"/>
             </DockPanel>
         </Border>
@@ -63,22 +73,16 @@
                              ToolTip="Örn. dc01.ornek.local veya ornek.local" Margin="0,0,16,0"/>
                     <CheckBox Content="LDAPS (636)" IsChecked="{Binding UseLdaps}" Margin="0,4,16,4" VerticalAlignment="Center"
                               ToolTip="Kapalıyken LDAP 389 üzerinde Kerberos/Negotiate imzalama + şifreleme kullanılır."/>
-                    <CheckBox Content="Farklı kimlik bilgisi" IsChecked="{Binding UseAltCreds}" Margin="0,4,8,4" VerticalAlignment="Center"/>
-                    <StackPanel Orientation="Horizontal" Visibility="{Binding UseAltCreds, Converter={StaticResource BoolToVis}}">
-                        <TextBox Width="190" Text="{Binding UserName, UpdateSourceTrigger=PropertyChanged}" ToolTip="ETKİALANI\kullanici veya kullanici@ornek.local"
-                                 svc:Shake.Trigger="{Binding UserField.Shake}" svc:Shake.HasError="{Binding UserField.HasError}" Margin="0,0,6,0"/>
-                        <PasswordBox x:Name="Pwd" Width="160" ToolTip="Parola yalnızca bellekte tutulur, kaydedilmez." Margin="0,0,16,0"/>
-                    </StackPanel>
+                    <CheckBox Content="Farklı kimlik bilgisi" IsChecked="{Binding UseAltCreds}" Margin="0,4,8,4" VerticalAlignment="Center"
+                              ToolTip="Kapalıyken oturum açmış Windows kullanıcısıyla bağlanılır; kayıtlı kimlik bilgisi silinmez."/>
+                    <Button Content="{Binding CredentialButtonText}" Style="{StaticResource LinkButton}" Command="{Binding EditCredentialCommand}"
+                            VerticalAlignment="Center" Margin="0,4,16,4" ToolTip="Kayıtlı kimlik bilgisini düzenle veya sil"/>
                 </WrapPanel>
                 <DockPanel Margin="0,8,0,0" LastChildFill="True">
-                    <Button DockPanel.Dock="Left" Content="Bağlan ve tara" Style="{StaticResource AccentButton}" Command="{Binding ScanCommand}" CommandParameter="{Binding ElementName=Pwd}"/>
+                    <Button DockPanel.Dock="Left" Content="Bağlan ve tara" Style="{StaticResource AccentButton}" Command="{Binding ScanCommand}"/>
                     <Button DockPanel.Dock="Left" Content="İptal" Command="{Binding CancelCommand}" Margin="8,0,0,0"/>
-                    <Button DockPanel.Dock="Left" Content="Demo verisi" Command="{Binding DemoCommand}" Margin="8,0,0,0" ToolTip="Uydurma veriyle arayüzü inceleyin (gerçek AD gerekmez)."/>
                     <TextBlock Text="{Binding ServerField.Error}" Style="{StaticResource FieldError}" DockPanel.Dock="Left" Margin="12,0,0,0" VerticalAlignment="Center"
-                               Visibility="{Binding ServerField.HasError, Converter={StaticResource BoolToVis}}"/>
-                    <TextBlock Text="{Binding UserField.Error}" Style="{StaticResource FieldError}" DockPanel.Dock="Left" Margin="12,0,0,0" VerticalAlignment="Center"
-                               Visibility="{Binding UserField.HasError, Converter={StaticResource BoolToVis}}"/>
-                    <TextBlock Text="{Binding Status}" Foreground="{StaticResource TextDim}" VerticalAlignment="Center" Margin="14,0,0,0" TextTrimming="CharacterEllipsis"/>
+                               Visibility="{Binding ServerField.HasError, Converter={StaticResource BoolToVis}}"/>                    <TextBlock Text="{Binding Status}" Foreground="{StaticResource TextDim}" VerticalAlignment="Center" Margin="14,0,0,0" TextTrimming="CharacterEllipsis"/>
                 </DockPanel>
             </StackPanel>
         </Border>
@@ -88,7 +92,7 @@
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <StackPanel Margin="16">
                         <TextBlock Text="{Binding DomainText}" Style="{StaticResource H1}"/>
-                        <TextBlock Text="Henüz tarama yapılmadı. Etki alanına bağlanın veya Demo verisi ile inceleyin." Style="{StaticResource Hint}"
+                        <TextBlock Text="Henüz tarama yapılmadı. Etki alanına bağlanıp tarayın." Style="{StaticResource Hint}"
                                    Visibility="{Binding HasReport, Converter={StaticResource InverseBoolToVis}}"/>
                         <StackPanel Visibility="{Binding HasReport, Converter={StaticResource BoolToVis}}">
                             <TextBlock Text="{Binding GeneratedText}" Style="{StaticResource Hint}"/>
@@ -188,9 +192,25 @@
             </TabItem>
             <TabItem Header="{Binding Kerberoast.Header}" Content="{Binding Kerberoast}"/>
             <TabItem Header="Ayarlar">
-                <ScrollViewer VerticalScrollBarVisibility="Auto">
-                    <StackPanel Margin="16" MaxWidth="720" HorizontalAlignment="Left">
-                        <TextBlock Text="Eşikler (gün)" Style="{StaticResource H2}" Margin="0,0,0,8"/>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="200"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <Border Background="{StaticResource Bg1}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,1,0">
+                        <StackPanel Margin="0,16,0,0">
+                            <TextBlock Text="AYARLAR" Foreground="{StaticResource TextDim}" FontSize="11" Margin="16,0,0,8"/>
+                            <ListBox SelectedIndex="{Binding SettingsSection}">
+                                <ListBoxItem Content="Eşikler"/>
+                                <ListBoxItem Content="Hariç tutulan hesaplar"/>
+                                <ListBoxItem Content="Veri ve gizlilik"/>
+                            </ListBox>
+                        </StackPanel>
+                    </Border>
+                <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto">
+                    <StackPanel Margin="24" MaxWidth="720" HorizontalAlignment="Left">
+                        <StackPanel Visibility="{Binding IsThresholdsSection, Converter={StaticResource BoolToVis}}">
+                        <TextBlock Text="Eşikler (gün)" Style="{StaticResource H1}"/>
                         <Grid>
                             <Grid.ColumnDefinitions><ColumnDefinition Width="330"/><ColumnDefinition Width="120"/></Grid.ColumnDefinitions>
                             <Grid.RowDefinitions><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/></Grid.RowDefinitions>
@@ -203,18 +223,32 @@
                             <TextBlock Grid.Row="3" Text="krbtgt parola yaşı uyarısı" VerticalAlignment="Center"/>
                             <TextBox Grid.Row="3" Grid.Column="1" Text="{Binding KrbtgtDays}" Margin="0,3"/>
                         </Grid>
-                        <TextBlock Text="Hariç tutulan hesaplar" Style="{StaticResource H2}"/>
-                        <TextBlock Style="{StaticResource Hint}" Text="Her satıra bir sAMAccountName (örn. acil durum / break-glass hesapları). Bu hesaplar bulgulara dahil edilmez; üyelik listesinde görünmeye devam eder."/>
-                        <TextBox Text="{Binding ExcludedText}" AcceptsReturn="True" Height="120" VerticalScrollBarVisibility="Auto" TextWrapping="NoWrap"/>
-                        <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                        <StackPanel Orientation="Horizontal" Margin="0,14,0,0">
                             <Button Content="Kaydet ve yeniden hesapla" Style="{StaticResource AccentButton}" Command="{Binding SaveSettingsCommand}"/>
                             <TextBlock Text="{Binding SettingsStatus}" Foreground="{StaticResource TextDim}" VerticalAlignment="Center" Margin="12,0,0,0"/>
                         </StackPanel>
-                        <TextBlock Text="Veri ve gizlilik" Style="{StaticResource H2}"/>
-                        <TextBlock Style="{StaticResource Hint}" Text="Uygulama Active Directory'yi yalnızca okur (LDAP arama); hiçbir nesneyi değiştirmez. Kimlik bilgileri yalnızca bellekte tutulur. Telemetri yoktur. Ayarlar ve ayrıcalıklı grup anlık görüntüleri aşağıdaki klasörde saklanır (CRYPTON_AD_DATA_DIR ile değiştirilebilir):"/>
+                        </StackPanel>
+
+                        <StackPanel Visibility="{Binding IsExclusionsSection, Converter={StaticResource BoolToVis}}">
+                        <TextBlock Text="Hariç tutulan hesaplar" Style="{StaticResource H1}"/>
+                        <TextBlock Style="{StaticResource Hint}" Text="Her satıra bir sAMAccountName (örn. acil durum / break-glass hesapları). Bu hesaplar bulgulara dahil edilmez; üyelik listesinde görünmeye devam eder."/>
+                        <TextBox Text="{Binding ExcludedText}" AcceptsReturn="True" Height="220" VerticalScrollBarVisibility="Auto" TextWrapping="NoWrap"/>
+                        <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                            <Button Content="Kaydet ve yeniden hesapla" Style="{StaticResource AccentButton}" Command="{Binding SaveExclusionsCommand}"/>
+                            <TextBlock Text="{Binding ExclusionsStatus}" Foreground="{StaticResource TextDim}" VerticalAlignment="Center" Margin="12,0,0,0"/>
+                        </StackPanel>
+                        </StackPanel>
+
+                        <StackPanel Visibility="{Binding IsPrivacySection, Converter={StaticResource BoolToVis}}">
+                        <TextBlock Text="Veri ve gizlilik" Style="{StaticResource H1}"/>
+                        <TextBlock Style="{StaticResource Hint}" Text="Uygulama Active Directory'yi yalnızca okur (LDAP arama); hiçbir nesneyi değiştirmez. Telemetri yoktur."/>
+                        <TextBlock Style="{StaticResource Hint}" Text="&quot;Farklı kimlik bilgisi&quot; kaydedilirse Windows DPAPI ile (geçerli Windows kullanıcısı + ek entropi) şifrelenerek saklanır; aynı Windows kullanıcısıyla oturum açan herkes bu bilgiyle tarama yapabilir. Kimlik bilgisi günlüğe yazılmaz ve dışa aktarılmaz; bağlantı çubuğundaki Düzenle penceresinden silinebilir."/>
+                        <TextBlock Style="{StaticResource Hint}" Text="Ayarlar, şifreli kimlik bilgisi ve ayrıcalıklı grup anlık görüntüleri aşağıdaki klasörde saklanır (CRYPTON_AD_DATA_DIR ile değiştirilebilir):"/>
                         <TextBox Text="{Binding DataDir, Mode=OneWay}" IsReadOnly="True"/>
+                        </StackPanel>
                     </StackPanel>
                 </ScrollViewer>
+                </Grid>
             </TabItem>
         </TabControl>
     </DockPanel>

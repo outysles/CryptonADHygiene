@@ -9,6 +9,7 @@ public sealed class AppPaths
 
     public string SettingsFile => Path.Combine(Root, "settings.json");
     public string SnapshotsDir => Path.Combine(Root, "snapshots");
+    public string CredentialFile => Path.Combine(Root, "credential.bin");
 
     /// <summary>CRYPTON_AD_DATA_DIR ortam değişkeni varsa onu, yoksa %LOCALAPPDATA%\CryptonADHygiene kullanır.</summary>
     public static AppPaths Default()
@@ -21,7 +22,7 @@ public sealed class AppPaths
     }
 }
 
-/// <summary>Kullanıcı başına ayarlar. Kimlik bilgisi asla burada tutulmaz.</summary>
+/// <summary>Kullanıcı başına ayarlar. Kimlik bilgisi asla burada tutulmaz (bkz. CredentialStore).</summary>
 public sealed class AppSettings
 {
     public int StaleDays { get; set; } = 90;
@@ -30,6 +31,9 @@ public sealed class AppSettings
     public int KrbtgtWarnDays { get; set; } = 180;
     public List<string> ExcludedAccounts { get; set; } = [];
     public string? LastServer { get; set; }
+    public bool UseCurrentDomain { get; set; } = true;
+    public bool UseLdaps { get; set; }
+    public bool UseAltCreds { get; set; }
 
     public bool IsExcluded(string sam) =>
         ExcludedAccounts.Any(x => string.Equals(x.Trim(), sam, StringComparison.OrdinalIgnoreCase));

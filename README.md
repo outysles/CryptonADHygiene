@@ -18,3 +18,7 @@ powershell -ExecutionPolicy Bypass -File .\release.ps1 "Notlar"   # derle, commi
 ```
 
 İkon: `assets\make-icon.ps1` (`logo.svg` ile aynı geometri).
+
+## Güvenlik notu
+
+Uygulama AD'yi yalnızca okur. "Farklı kimlik bilgisi" kaydedilirse Windows DPAPI (CurrentUser + ek entropi) ile şifrelenerek veri klasöründe saklanır; aynı Windows kullanıcısıyla oturum açan herkes bu bilgiyle tarama yapabilir. Kimlik bilgisi günlüğe yazılmaz ve dışa aktarılmaz; kimlik bilgisi penceresinden silinebilir.
