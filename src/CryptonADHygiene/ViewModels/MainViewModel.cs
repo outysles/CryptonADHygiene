@@ -15,7 +15,13 @@ using Crypton.App.Services;
 
 namespace Crypton.App.ViewModels;
 
-public sealed record SummaryCard(string Title, string Value, string Note, bool Alert);
+public sealed record CategoryCard(Category Category, string Title, int Count, string Breakdown, Severity? Worst);
+
+/// <summary>Dağılım çubuğu dilimi; çok küçük ama sıfır olmayan dilimler görünür kalsın diye genişlik alt sınırlıdır.</summary>
+public sealed record SeveritySlice(SeverityShare Share)
+{
+    public System.Windows.GridLength Width => new(Share.Count == 0 ? 0 : Math.Max(Share.Percent, 0.8), System.Windows.GridUnitType.Star);
+}
 
 public sealed class MainViewModel : ObservableObject
 {
@@ -67,6 +73,11 @@ public sealed class MainViewModel : ObservableObject
         CancelCommand = new RelayCommand(() => _cts?.Cancel(), () => IsBusy);
         SaveSettingsCommand = new RelayCommand(SaveThresholds);
         SaveExclusionsCommand = new RelayCommand(SaveExclusions);
+        NavigateCommand = new RelayCommand(p =>
+        {
+            var c = p switch { Category x => x, Finding f => f.Category, CategoryCard k => k.Category, _ => (Category?)null };
+            if (c is Category cat) SelectedTabIndex = 1 + Tabs.ToList().FindIndex(t => t.Category == cat);
+        });
         ExportHtmlCommand = new RelayCommand(() => Exporter.SaveText("HTML rapor", FileBase + ".html", "HTML (*.html)|*.html", () => ReportWriter.Html(_report!)), () => _report != null);
         ExportMarkdownCommand = new RelayCommand(() => Exporter.SaveText("Markdown rapor", FileBase + ".md", "Markdown (*.md)|*.md", () => ReportWriter.Markdown(_report!)), () => _report != null);
         ExportAllCsvCommand = new RelayCommand(() => Exporter.SaveText("Tüm bulgular (CSV)", FileBase + "-bulgular.csv", "CSV (*.csv)|*.csv", () => Csv.Findings(_report!.Findings)), () => _report != null);
@@ -81,7 +92,12 @@ public sealed class MainViewModel : ObservableObject
     public FindingsTabViewModel PrivFindings { get; }
     public FindingsTabViewModel Kerberoast { get; }
     public IReadOnlyList<FindingsTabViewModel> Tabs { get; }
-    public ObservableCollection<SummaryCard> Cards { get; } = [];
+    public ObservableCollection<CategoryCard> CategoryCards { get; } = [];
+    public ObservableCollection<SeveritySlice> SeveritySlices { get; } = [];
+    public ObservableCollection<Finding> TopFindings { get; } = [];
+    public ICommand NavigateCommand { get; }
+    public int SelectedTabIndex { get => _selectedTab; set => Set(ref _selectedTab, value); }
+    private int _selectedTab;
     public ObservableCollection<MembershipRow> Memberships { get; } = [];
     public ICollectionView MembershipView { get; }
     public ObservableCollection<MembershipChange> Changes { get; } = [];
@@ -128,6 +144,31 @@ public sealed class MainViewModel : ObservableObject
     public string KrbtgtText => _report?.Krbtgt is not { } k ? "krbtgt okunamadı"
         : k.AgeDays is int d ? $"krbtgt parolası {d} gün önce değişti ({k.PwdLastSetUtc:yyyy-MM-dd})" : "krbtgt parola tarihi bilinmiyor";
     public bool KrbtgtWarn => _report?.Krbtgt?.Warn == true;
+    public KrbtgtStatus KrbtgtState => Dashboard.Krbtgt(_report?.Krbtgt, _settings.KrbtgtWarnDays);
+    public string KrbtgtAgeText => _report?.Krbtgt?.AgeDays is int d ? Dashboard.AgeText(d) : "bilinmiyor";
+    public string KrbtgtNote => _report?.Krbtgt is not { } k ? "krbtgt hesabı okunamadı"
+        : (k.PwdLastSetUtc is DateTime t ? $"{t.ToLocalTime():yyyy-MM-dd} · " : "") + KrbtgtState switch
+        {
+            KrbtgtStatus.Ok => $"eşik {_settings.KrbtgtWarnDays} gün · uygun",
+            KrbtgtStatus.Warn => $"eşik {_settings.KrbtgtWarnDays} gün aşıldı · döndürün",
+            KrbtgtStatus.Critical => $"eşiğin 2 katı aşıldı ({_settings.KrbtgtWarnDays} gün) · acil döndürün",
+            _ => "parola tarihi bilinmiyor",
+        };
+    public Severity? OverallRisk => _report == null ? null : Dashboard.WorstSeverity(_report.Findings);
+    public string OverallRiskText => OverallRisk switch
+    {
+        null => "Bulgu yok",
+        Severity.Düşük or Severity.Bilgi => "Düşük",
+        Severity s => s.ToString(),
+    };
+    public int TotalFindings => _report?.Findings.Count ?? 0;
+    public int AccountCount => _report?.AccountCount ?? 0;
+    public int EnabledUserCount => _report?.EnabledUserCount ?? 0;
+    public int EnabledComputerCount => _report?.EnabledComputerCount ?? 0;
+    public int PrivilegedMemberCount => _report == null ? 0 : _report.Memberships.Where(m => m.Group != "Protected Users")
+        .Select(m => m.DistinguishedName).Distinct(StringComparer.OrdinalIgnoreCase).Count();
+    public string DomainName => _report?.Domain.DnsName ?? "—";
+    public string ServerName => _report?.Domain.Server ?? "";
     public string MissingGroupsText => _report is { MissingGroups.Count: > 0 } r ? "Bulunamayan gruplar: " + string.Join(", ", r.MissingGroups) : "";
     public string SnapshotText => _report == null ? "" : IsDemo
         ? "Demo: değişiklikler uydurma bir önceki görüntüyle karşılaştırılıyor (diske kaydedilmez)."
@@ -294,26 +335,24 @@ public sealed class MainViewModel : ObservableObject
         foreach (var c in _report.Changes) Changes.Add(c);
         BuildCards(_report);
         foreach (var p in new[] { nameof(HasReport), nameof(IsDemo), nameof(DomainText), nameof(GeneratedText), nameof(KrbtgtText),
-                     nameof(KrbtgtWarn), nameof(MissingGroupsText), nameof(SnapshotText) })
+                     nameof(KrbtgtWarn), nameof(MissingGroupsText), nameof(SnapshotText), nameof(KrbtgtState), nameof(KrbtgtAgeText),
+                     nameof(KrbtgtNote), nameof(OverallRisk), nameof(OverallRiskText), nameof(TotalFindings), nameof(AccountCount),
+                     nameof(EnabledUserCount), nameof(EnabledComputerCount), nameof(PrivilegedMemberCount), nameof(DomainName), nameof(ServerName) })
             Raise(p);
     }
 
     private void BuildCards(AnalysisReport r)
     {
-        Cards.Clear();
-        Cards.Add(new("Kritik", r.Count(Severity.Kritik).ToString(), "bulgu", r.Count(Severity.Kritik) > 0));
-        Cards.Add(new("Yüksek", r.Count(Severity.Yüksek).ToString(), "bulgu", r.Count(Severity.Yüksek) > 0));
-        Cards.Add(new("Orta", r.Count(Severity.Orta).ToString(), "bulgu", false));
-        Cards.Add(new("Düşük / Bilgi", (r.Count(Severity.Düşük) + r.Count(Severity.Bilgi)).ToString(), "bulgu", false));
+        SeveritySlices.Clear();
+        foreach (var s in Dashboard.SeverityShares(r.Findings)) SeveritySlices.Add(new(s));
+        CategoryCards.Clear();
         foreach (var t in Tabs)
         {
             var f = r.In(t.Category).ToList();
-            var high = f.Count(x => x.Severity >= Severity.Yüksek);
-            Cards.Add(new(t.Title, f.Count.ToString(), high > 0 ? $"{high} yüksek/kritik" : "yüksek/kritik yok", high > 0));
+            CategoryCards.Add(new(t.Category, t.Title, f.Count, Dashboard.Breakdown(f), Dashboard.WorstSeverity(f)));
         }
-        Cards.Add(new("Ayrıcalıklı üye", r.Memberships.Where(m => m.Group != "Protected Users").Select(m => m.DistinguishedName)
-            .Distinct(StringComparer.OrdinalIgnoreCase).Count().ToString(), "benzersiz hesap", false));
-        Cards.Add(new("Hesaplar", r.AccountCount.ToString(), $"{r.EnabledUserCount} etkin kullanıcı · {r.EnabledComputerCount} etkin bilgisayar", false));
+        TopFindings.Clear();
+        foreach (var f in Dashboard.TopFindings(r.Findings, 8)) TopFindings.Add(f);
     }
 
     private void LoadSettingsFields()

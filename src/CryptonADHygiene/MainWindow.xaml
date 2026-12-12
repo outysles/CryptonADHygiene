@@ -45,6 +45,57 @@
                 </DataGrid>
             </DockPanel>
         </DataTemplate>
+        <Style x:Key="DashTile" TargetType="Button">
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Foreground" Value="{StaticResource Text}"/>
+            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="B" Background="{StaticResource Bg1}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="{StaticResource Radius}">
+                            <ContentPresenter/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="B" Property="Background" Value="{StaticResource Bg2}"/>
+                                <Setter TargetName="B" Property="BorderBrush" Value="{StaticResource BorderStrong}"/>
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="B" Property="BorderBrush" Value="{StaticResource Accent}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="DashRow" TargetType="Button">
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Foreground" Value="{StaticResource Text}"/>
+            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="B" Background="Transparent" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,1,0,0">
+                            <ContentPresenter/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="B" Property="Background" Value="{StaticResource Bg2}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="StatIcon" TargetType="Border">
+            <Setter Property="DockPanel.Dock" Value="Left"/>
+            <Setter Property="Width" Value="34"/>
+            <Setter Property="Height" Value="34"/>
+            <Setter Property="CornerRadius" Value="17"/>
+            <Setter Property="Background" Value="{StaticResource Bg3}"/>
+            <Setter Property="Margin" Value="0,0,12,0"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
     </Window.Resources>
     <DockPanel>
         <!-- Üst çubuk -->
@@ -87,54 +138,243 @@
             </StackPanel>
         </Border>
 
-        <TabControl Margin="0">
+        <TabControl Margin="0" SelectedIndex="{Binding SelectedTabIndex}">
             <TabItem Header="Özet">
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
-                    <StackPanel Margin="16">
-                        <TextBlock Text="{Binding DomainText}" Style="{StaticResource H1}"/>
-                        <TextBlock Text="Henüz tarama yapılmadı. Etki alanına bağlanıp tarayın." Style="{StaticResource Hint}"
-                                   Visibility="{Binding HasReport, Converter={StaticResource InverseBoolToVis}}"/>
+                    <StackPanel Margin="20,16,20,20">
+                        <StackPanel Visibility="{Binding HasReport, Converter={StaticResource InverseBoolToVis}}">
+                            <TextBlock Text="{Binding DomainText}" Style="{StaticResource H1}"/>
+                            <TextBlock Text="Henüz tarama yapılmadı. Etki alanına bağlanıp tarayın." Style="{StaticResource Hint}"/>
+                        </StackPanel>
                         <StackPanel Visibility="{Binding HasReport, Converter={StaticResource BoolToVis}}">
-                            <TextBlock Text="{Binding GeneratedText}" Style="{StaticResource Hint}"/>
-                            <ItemsControl ItemsSource="{Binding Cards}" Margin="0,8,0,0">
-                                <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                            <!-- Başlık + genel risk -->
+                            <Grid Margin="0,0,0,14">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                <StackPanel VerticalAlignment="Center">
+                                    <TextBlock Text="ETKİ ALANI" Style="{StaticResource Caption}"/>
+                                    <StackPanel Orientation="Horizontal" Margin="0,2,0,2">
+                                        <TextBlock Text="{Binding DomainName}" FontSize="24" FontWeight="SemiBold"/>
+                                        <TextBlock Text="{Binding ServerName}" Foreground="{StaticResource TextDim}" FontSize="14" VerticalAlignment="Bottom" Margin="12,0,0,4"/>
+                                    </StackPanel>
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="&#xE823;" Style="{StaticResource Icon}" FontSize="12" Foreground="{StaticResource TextFaint}" Margin="0,0,6,0"/>
+                                        <TextBlock Text="{Binding GeneratedText}" Foreground="{StaticResource TextDim}"/>
+                                        <TextBlock Text="·" Foreground="{StaticResource TextFaint}" Margin="8,0"/>
+                                        <TextBlock Foreground="{StaticResource TextDim}"><Run Text="{Binding TotalFindings, Mode=OneWay}"/> bulgu</TextBlock>
+                                    </StackPanel>
+                                </StackPanel>
+                                <Border Grid.Column="1" CornerRadius="{StaticResource Radius}" BorderThickness="1" Padding="18,10" VerticalAlignment="Center"
+                                        Background="{Binding OverallRisk, Converter={StaticResource SeverityBrush}, ConverterParameter=soft}"
+                                        BorderBrush="{Binding OverallRisk, Converter={StaticResource SeverityBrush}}"
+                                        ToolTip="Sezgisel gösterge: mevcut bulgular arasındaki en yüksek önem derecesidir; bir puanlama veya denetim sonucu değildir.">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="&#xEA18;" Style="{StaticResource Icon}" FontSize="26" Margin="0,0,12,0"
+                                                   Foreground="{Binding OverallRisk, Converter={StaticResource SeverityBrush}}"/>
+                                        <StackPanel>
+                                            <TextBlock Text="GENEL RİSK" Style="{StaticResource Caption}" Foreground="{StaticResource TextDim}"/>
+                                            <TextBlock Text="{Binding OverallRiskText}" FontSize="20" FontWeight="Bold"
+                                                       Foreground="{Binding OverallRisk, Converter={StaticResource SeverityBrush}}"/>
+                                            <TextBlock Text="en yüksek bulgu önemine göre (sezgisel)" FontSize="10.5" Foreground="{StaticResource TextFaint}"/>
+                                        </StackPanel>
+                                    </StackPanel>
+                                </Border>
+                            </Grid>
+
+                            <!-- Önem dağılımı -->
+                            <Border Style="{StaticResource Panel}" Padding="18,14" Margin="0,0,0,14">
+                                <StackPanel>
+                                    <DockPanel Margin="0,0,0,10">
+                                        <TextBlock Text="Önem dağılımı" FontSize="15" FontWeight="SemiBold"/>
+                                        <TextBlock DockPanel.Dock="Right" HorizontalAlignment="Right" Foreground="{StaticResource TextDim}" VerticalAlignment="Center">
+                                            Toplam <Run Text="{Binding TotalFindings, Mode=OneWay}" FontWeight="SemiBold" Foreground="{StaticResource Text}"/> bulgu
+                                        </TextBlock>
+                                    </DockPanel>
+                                    <Border CornerRadius="5" Height="12" Background="{StaticResource Bg3}" ClipToBounds="True">
+                                        <Border.OpacityMask>
+                                            <VisualBrush>
+                                                <VisualBrush.Visual>
+                                                    <Border Background="Black" CornerRadius="5" Width="400" Height="12"/>
+                                                </VisualBrush.Visual>
+                                            </VisualBrush>
+                                        </Border.OpacityMask>
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="{Binding SeveritySlices[0].Width}"/>
+                                                <ColumnDefinition Width="{Binding SeveritySlices[1].Width}"/>
+                                                <ColumnDefinition Width="{Binding SeveritySlices[2].Width}"/>
+                                                <ColumnDefinition Width="{Binding SeveritySlices[3].Width}"/>
+                                            </Grid.ColumnDefinitions>
+                                            <Border Grid.Column="0" Background="{Binding SeveritySlices[0].Share.Severity, Converter={StaticResource SeverityBrush}}"/>
+                                            <Border Grid.Column="1" Background="{Binding SeveritySlices[1].Share.Severity, Converter={StaticResource SeverityBrush}}"/>
+                                            <Border Grid.Column="2" Background="{Binding SeveritySlices[2].Share.Severity, Converter={StaticResource SeverityBrush}}"/>
+                                            <Border Grid.Column="3" Background="{Binding SeveritySlices[3].Share.Severity, Converter={StaticResource SeverityBrush}}"/>
+                                        </Grid>
+                                    </Border>
+                                    <ItemsControl ItemsSource="{Binding SeveritySlices}" Margin="0,12,0,0">
+                                        <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Rows="1"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <StackPanel Margin="0,0,12,0">
+                                                    <StackPanel Orientation="Horizontal">
+                                                        <Ellipse Width="9" Height="9" Fill="{Binding Share.Severity, Converter={StaticResource SeverityBrush}}" Margin="0,0,7,0" VerticalAlignment="Center"/>
+                                                        <TextBlock Text="{Binding Share.Label}" Foreground="{StaticResource TextDim}"/>
+                                                    </StackPanel>
+                                                    <StackPanel Orientation="Horizontal" Margin="16,2,0,0">
+                                                        <TextBlock Text="{Binding Share.Count}" FontSize="24" FontWeight="SemiBold"
+                                                                   Foreground="{Binding Share.Severity, Converter={StaticResource SeverityBrush}}"/>
+                                                        <TextBlock Text="{Binding Share.PercentText}" Foreground="{StaticResource TextFaint}" VerticalAlignment="Bottom" Margin="8,0,0,5"/>
+                                                    </StackPanel>
+                                                </StackPanel>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- Kategoriler -->
+                            <TextBlock Text="KATEGORİLER" Style="{StaticResource Caption}" Margin="2,0,0,6"/>
+                            <ItemsControl ItemsSource="{Binding CategoryCards}" Margin="0,0,-10,4">
+                                <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Rows="1"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
-                                        <Border Style="{StaticResource Card}" Width="190" Margin="0,0,10,10" Padding="14,10">
-                                            <StackPanel>
-                                                <TextBlock Text="{Binding Title}" Style="{StaticResource Caption}"/>
-                                                <TextBlock Text="{Binding Value}" FontSize="28" FontWeight="SemiBold">
-                                                    <TextBlock.Style>
-                                                        <Style TargetType="TextBlock">
-                                                            <Setter Property="Foreground" Value="{StaticResource Text}"/>
-                                                            <Style.Triggers>
-                                                                <DataTrigger Binding="{Binding Alert}" Value="True"><Setter Property="Foreground" Value="{StaticResource Accent}"/></DataTrigger>
-                                                            </Style.Triggers>
-                                                        </Style>
-                                                    </TextBlock.Style>
-                                                </TextBlock>
-                                                <TextBlock Text="{Binding Note}" Foreground="{StaticResource TextDim}" FontSize="11" TextTrimming="CharacterEllipsis"/>
-                                            </StackPanel>
-                                        </Border>
+                                        <Button Style="{StaticResource DashTile}" Margin="0,0,10,10"
+                                                Command="{Binding DataContext.NavigateCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}"
+                                                ToolTip="Sekmeye git">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions><ColumnDefinition Width="4"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                                <Border CornerRadius="5,0,0,5" Background="{Binding Worst, Converter={StaticResource SeverityBrush}}"/>
+                                                <Grid Grid.Column="1" Margin="14,12,12,12">
+                                                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                                    <StackPanel>
+                                                        <TextBlock Text="{Binding Title}" Foreground="{StaticResource TextDim}" TextTrimming="CharacterEllipsis"/>
+                                                        <TextBlock Text="{Binding Count}" FontSize="26" FontWeight="SemiBold" Margin="0,2,0,0"/>
+                                                        <TextBlock Text="{Binding Breakdown}" FontSize="11.5" TextTrimming="CharacterEllipsis"
+                                                                   Foreground="{Binding Worst, Converter={StaticResource SeverityBrush}}"/>
+                                                    </StackPanel>
+                                                    <TextBlock Grid.Column="1" Text="&#xE76C;" Style="{StaticResource Icon}" FontSize="12" Foreground="{StaticResource TextFaint}"
+                                                               VerticalAlignment="Top" Margin="6,3,0,0"/>
+                                                </Grid>
+                                            </Grid>
+                                        </Button>
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
-                            <TextBlock Text="krbtgt" Style="{StaticResource H2}"/>
-                            <TextBlock Text="{Binding KrbtgtText}">
-                                <TextBlock.Style>
-                                    <Style TargetType="TextBlock" BasedOn="{StaticResource Hint}">
-                                        <Style.Triggers><DataTrigger Binding="{Binding KrbtgtWarn}" Value="True"><Setter Property="Foreground" Value="{StaticResource Warning}"/></DataTrigger></Style.Triggers>
-                                    </Style>
-                                </TextBlock.Style>
-                            </TextBlock>
-                            <TextBlock Text="{Binding MissingGroupsText}" Style="{StaticResource Hint}"/>
-                            <TextBlock Text="Rapor" Style="{StaticResource H2}"/>
-                            <TextBlock Style="{StaticResource Warn}" Text="Dışa aktarılan dosyalar hassas hesap bilgileri ve zafiyetler içerir; erişimi kısıtlı bir yerde saklayın."/>
-                            <WrapPanel Margin="0,6,0,0">
-                                <Button Content="HTML rapor" Style="{StaticResource AccentButton}" Command="{Binding ExportHtmlCommand}" Margin="0,0,8,0"/>
-                                <Button Content="Markdown rapor" Command="{Binding ExportMarkdownCommand}" Margin="0,0,8,0"/>
-                                <Button Content="Tüm bulgular (CSV)" Command="{Binding ExportAllCsvCommand}"/>
-                            </WrapPanel>
+
+                            <Grid>
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="3*"/><ColumnDefinition Width="14"/><ColumnDefinition Width="2*" MinWidth="280"/></Grid.ColumnDefinitions>
+                                <!-- En önemli bulgular -->
+                                <Border Style="{StaticResource Panel}" Padding="0" VerticalAlignment="Top">
+                                    <StackPanel>
+                                        <DockPanel Margin="18,14,18,8">
+                                            <TextBlock Text="En önemli bulgular" FontSize="15" FontWeight="SemiBold"/>
+                                            <TextBlock Text="önem · ayrıcalık · yaş sırasıyla" Foreground="{StaticResource TextFaint}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                                        </DockPanel>
+                                        <ItemsControl ItemsSource="{Binding TopFindings}" Margin="0,0,0,8">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <Button Style="{StaticResource DashRow}"
+                                                            Command="{Binding DataContext.NavigateCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}"
+                                                            ToolTip="{Binding Detail}">
+                                                        <Grid Margin="18,8">
+                                                            <Grid.ColumnDefinitions>
+                                                                <ColumnDefinition Width="72"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/>
+                                                            </Grid.ColumnDefinitions>
+                                                            <Border CornerRadius="9" Padding="0,2" HorizontalAlignment="Left" Width="60" VerticalAlignment="Center"
+                                                                    Background="{Binding Severity, Converter={StaticResource SeverityBrush}, ConverterParameter=soft}">
+                                                                <TextBlock Text="{Binding Severity}" FontSize="11" FontWeight="SemiBold" HorizontalAlignment="Center"
+                                                                           Foreground="{Binding Severity, Converter={StaticResource SeverityBrush}}"/>
+                                                            </Border>
+                                                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                                                <TextBlock Text="{Binding Issue}" TextTrimming="CharacterEllipsis"/>
+                                                                <TextBlock FontSize="11.5" Foreground="{StaticResource TextDim}" TextTrimming="CharacterEllipsis">
+                                                                    <Run Text="{Binding Account, Mode=OneWay}" FontFamily="{StaticResource Mono}"/>
+                                                                    <Run Text="·" Foreground="{StaticResource TextFaint}"/>
+                                                                    <Run Text="{Binding KindText, Mode=OneWay}"/>
+                                                                </TextBlock>
+                                                            </StackPanel>
+                                                            <TextBlock Grid.Column="2" Text="{Binding CategoryText}" Foreground="{StaticResource TextFaint}" FontSize="11.5"
+                                                                       VerticalAlignment="Center" Margin="12,0"/>
+                                                            <TextBlock Grid.Column="3" Text="&#xE76C;" Style="{StaticResource Icon}" FontSize="11" Foreground="{StaticResource TextFaint}"/>
+                                                        </Grid>
+                                                    </Button>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </StackPanel>
+                                </Border>
+
+                                <!-- Temel bilgiler + rapor -->
+                                <StackPanel Grid.Column="2">
+                                    <Border Style="{StaticResource Panel}" Padding="0" Margin="0,0,0,10">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions><ColumnDefinition Width="4"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                            <Border CornerRadius="5,0,0,5" Background="{Binding KrbtgtState, Converter={StaticResource SeverityBrush}}"/>
+                                            <DockPanel Grid.Column="1" Margin="14,12">
+                                                <Border Style="{StaticResource StatIcon}" Background="{Binding KrbtgtState, Converter={StaticResource SeverityBrush}, ConverterParameter=soft}">
+                                                    <TextBlock Text="&#xE192;" Style="{StaticResource Icon}" Foreground="{Binding KrbtgtState, Converter={StaticResource SeverityBrush}}" HorizontalAlignment="Center"/>
+                                                </Border>
+                                                <StackPanel>
+                                                    <TextBlock Text="KRBTGT PAROLASI" Style="{StaticResource Caption}"/>
+                                                    <TextBlock Text="{Binding KrbtgtAgeText}" FontSize="18" FontWeight="SemiBold" Foreground="{Binding KrbtgtState, Converter={StaticResource SeverityBrush}}"/>
+                                                    <TextBlock Text="{Binding KrbtgtNote}" FontSize="11.5" Foreground="{StaticResource TextDim}" TextWrapping="Wrap"/>
+                                                </StackPanel>
+                                            </DockPanel>
+                                        </Grid>
+                                    </Border>
+                                    <Grid Margin="0,0,0,10">
+                                        <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="10"/><ColumnDefinition/></Grid.ColumnDefinitions>
+                                        <Border Style="{StaticResource Panel}" Padding="14,12">
+                                            <DockPanel>
+                                                <Border Style="{StaticResource StatIcon}"><TextBlock Text="&#xE716;" Style="{StaticResource Icon}" Foreground="{StaticResource TextDim}" HorizontalAlignment="Center"/></Border>
+                                                <StackPanel>
+                                                    <TextBlock Text="NESNELER" Style="{StaticResource Caption}"/>
+                                                    <TextBlock Text="{Binding AccountCount}" FontSize="18" FontWeight="SemiBold"/>
+                                                </StackPanel>
+                                            </DockPanel>
+                                        </Border>
+                                        <Border Grid.Column="2" Style="{StaticResource Panel}" Padding="14,12"
+                                                ToolTip="Ayrıcalıklı gruplardaki benzersiz hesap sayısı (Protected Users hariç)">
+                                            <DockPanel>
+                                                <Border Style="{StaticResource StatIcon}"><TextBlock Text="&#xE83D;" Style="{StaticResource Icon}" Foreground="{StaticResource TextDim}" HorizontalAlignment="Center"/></Border>
+                                                <StackPanel>
+                                                    <TextBlock Text="AYRICALIKLI ÜYE" Style="{StaticResource Caption}"/>
+                                                    <TextBlock Text="{Binding PrivilegedMemberCount}" FontSize="18" FontWeight="SemiBold"/>
+                                                </StackPanel>
+                                            </DockPanel>
+                                        </Border>
+                                    </Grid>
+                                    <Border Style="{StaticResource Panel}" Padding="14,10" Margin="0,0,0,10">
+                                        <UniformGrid Rows="1">
+                                            <StackPanel>
+                                                <TextBlock Text="ETKİN KULLANICI" Style="{StaticResource Caption}"/>
+                                                <TextBlock Text="{Binding EnabledUserCount}" FontSize="15" FontWeight="SemiBold"/>
+                                            </StackPanel>
+                                            <StackPanel>
+                                                <TextBlock Text="ETKİN BİLGİSAYAR" Style="{StaticResource Caption}"/>
+                                                <TextBlock Text="{Binding EnabledComputerCount}" FontSize="15" FontWeight="SemiBold"/>
+                                            </StackPanel>
+                                        </UniformGrid>
+                                    </Border>
+                                    <TextBlock Text="{Binding MissingGroupsText}" Style="{StaticResource Hint}" TextWrapping="Wrap"/>
+                                    <Border Style="{StaticResource Panel}" Padding="14,12">
+                                        <StackPanel>
+                                            <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                                                <TextBlock Text="&#xE8A5;" Style="{StaticResource Icon}" Foreground="{StaticResource TextDim}" Margin="0,0,8,0"/>
+                                                <TextBlock Text="Rapor dışa aktar" FontSize="14" FontWeight="SemiBold"/>
+                                            </StackPanel>
+                                            <WrapPanel>
+                                                <Button Content="HTML rapor" Style="{StaticResource AccentButton}" Command="{Binding ExportHtmlCommand}" Margin="0,0,8,6"/>
+                                                <Button Content="Markdown" Command="{Binding ExportMarkdownCommand}" Margin="0,0,8,6"/>
+                                                <Button Content="Tüm bulgular (CSV)" Command="{Binding ExportAllCsvCommand}" Margin="0,0,0,6"/>
+                                            </WrapPanel>
+                                            <DockPanel>
+                                                <TextBlock Text="&#xE7BA;" Style="{StaticResource Icon}" FontSize="11" Foreground="{StaticResource Warning}" Margin="0,0,6,0" VerticalAlignment="Top" Padding="0,2,0,0"/>
+                                                <TextBlock Text="Dosyalar hassas hesap ve zafiyet bilgisi içerir; erişimi kısıtlı bir yerde saklayın." FontSize="11.5" Foreground="{StaticResource Warning}" TextWrapping="Wrap"/>
+                                            </DockPanel>
+                                        </StackPanel>
+                                    </Border>
+                                </StackPanel>
+                            </Grid>
                         </StackPanel>
                     </StackPanel>
                 </ScrollViewer>

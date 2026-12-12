@@ -858,4 +858,5 @@
     <svc:NullToVisConverter x:Key="NullToVis"/>
     <svc:NullToVisConverter x:Key="NotNullToCollapsed" Invert="True"/>
     <svc:EnumEqualsConverter x:Key="EnumEquals"/>
+    <svc:SeverityBrushConverter x:Key="SeverityBrush"/>
 </ResourceDictionary>

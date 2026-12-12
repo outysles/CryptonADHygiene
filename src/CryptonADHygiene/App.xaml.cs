@@ -1,4 +1,4 @@
-using System.Windows;
+﻿using System.Windows;
 using Crypton.AD.Core.Ldap;
 using Crypton.AD.Core.Storage;
 using Crypton.App.Mvvm;
@@ -24,6 +24,10 @@ public partial class App : Application
         var window = new MainWindow { DataContext = vm };
         MainWindow = window;
         window.Show();
+#if DEBUG
+        // Yalnızca geliştirme ekran görüntüleri için; yayın derlemesinde yoktur.
+        if (Environment.GetEnvironmentVariable("CRYPTON_AD_DEMO") == "1") vm.DemoCommand.Execute(null);
+#endif
     }
 
     protected override void OnExit(ExitEventArgs e)
