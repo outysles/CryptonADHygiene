@@ -1,0 +1,221 @@
+<Window x:Class="Crypton.App.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="clr-namespace:Crypton.App.ViewModels"
+        xmlns:svc="clr-namespace:Crypton.App.Services"
+        Title="Crypton AD Hygiene"
+        Style="{StaticResource CryptonWindow}"
+        Icon="pack://application:,,,/Assets/app.ico"
+        Width="1240" Height="800" MinWidth="820" MinHeight="560"
+        WindowStartupLocation="CenterScreen">
+    <Window.Resources>
+        <DataTemplate DataType="{x:Type vm:FindingsTabViewModel}">
+            <DockPanel Margin="16">
+                <TextBlock DockPanel.Dock="Top" Text="{Binding Description}" Style="{StaticResource Hint}" Margin="0,0,0,10"/>
+                <DockPanel DockPanel.Dock="Top" Margin="0,0,0,10" LastChildFill="False">
+                    <TextBlock Text="Ara" Style="{StaticResource Label}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                    <TextBox Width="260" Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" ToolTip="Hesap, ad, sorun veya DN içinde ara"/>
+                    <TextBlock Text="Önem" Style="{StaticResource Label}" VerticalAlignment="Center" Margin="16,0,8,0"/>
+                    <ComboBox Width="120" ItemsSource="{Binding SeverityOptions}" SelectedItem="{Binding SelectedSeverity}"/>
+                    <TextBlock Text="{Binding CountText}" Foreground="{StaticResource TextDim}" VerticalAlignment="Center" Margin="16,0,0,0"/>
+                    <Button DockPanel.Dock="Right" Content="CSV dışa aktar" Command="{Binding ExportCsvCommand}"/>
+                </DockPanel>
+                <DataGrid ItemsSource="{Binding View}" AutoGenerateColumns="False" IsReadOnly="True" CanUserSortColumns="True"
+                          SelectionMode="Extended" HeadersVisibility="Column">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="Önem" Binding="{Binding Severity}" SortMemberPath="Severity" Width="80"/>
+                        <DataGridTextColumn Header="Hesap" Binding="{Binding Account}" Width="170"/>
+                        <DataGridTextColumn Header="Görünen ad" Binding="{Binding DisplayName}" Width="150"/>
+                        <DataGridTextColumn Header="Tür" Binding="{Binding KindText}" Width="85"/>
+                        <DataGridTextColumn Header="Sorun" Binding="{Binding Issue}" Width="260"/>
+                        <DataGridTextColumn Header="Yaş (gün)" Binding="{Binding AgeDays}" Width="80"/>
+                        <DataGridTextColumn Header="Ayrıntı" Binding="{Binding Detail}" Width="*"/>
+                        <DataGridTextColumn Header="DN" Binding="{Binding DistinguishedName}" Width="220"/>
+                    </DataGrid.Columns>
+                </DataGrid>
+            </DockPanel>
+        </DataTemplate>
+    </Window.Resources>
+    <DockPanel>
+        <!-- Üst çubuk -->
+        <Border DockPanel.Dock="Top" Background="{StaticResource Bg1}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,0,1" Padding="14,8">
+            <DockPanel LastChildFill="False">
+                <Image Source="{StaticResource LogoImage}" Width="28" Height="28" DockPanel.Dock="Left"/>
+                <TextBlock Text="CRYPTON" FontWeight="Bold" FontSize="15" VerticalAlignment="Center" Margin="10,0,0,0" DockPanel.Dock="Left"/>
+                <TextBlock Text="AD HYGIENE" Foreground="{StaticResource TextDim}" FontSize="11" VerticalAlignment="Center" Margin="8,2,0,0" DockPanel.Dock="Left"/>
+                <Border DockPanel.Dock="Left" Background="{StaticResource DangerSoft}" CornerRadius="4" Padding="8,2" Margin="16,0,0,0"
+                        Visibility="{Binding IsDemo, Converter={StaticResource BoolToVis}}">
+                    <TextBlock Text="DEMO VERİSİ — gerçek etki alanı değil" FontWeight="Bold" Foreground="{StaticResource Danger}"/>
+                </Border>
+                <TextBlock DockPanel.Dock="Right" Text="Salt okunur · kimlik bilgisi saklanmaz · telemetri yok" Foreground="{StaticResource TextFaint}"
+                           FontSize="11" VerticalAlignment="Center"/>
+            </DockPanel>
+        </Border>
+
+        <!-- Bağlantı -->
+        <Border DockPanel.Dock="Top" Background="{StaticResource Bg1}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,0,1" Padding="14,10">
+            <StackPanel>
+                <WrapPanel>
+                    <RadioButton Content="Geçerli etki alanı (oturum açmış kullanıcı)" IsChecked="{Binding UseCurrentDomain}" Margin="0,4,16,4" VerticalAlignment="Center"/>
+                    <RadioButton Content="Belirli DC / etki alanı:" IsChecked="{Binding UseCurrentDomain, Converter={StaticResource InverseBool}}" Margin="0,4,8,4" VerticalAlignment="Center"/>
+                    <TextBox Width="220" Text="{Binding Server, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding UseCurrentDomain, Converter={StaticResource InverseBool}}"
+                             svc:Shake.Trigger="{Binding ServerField.Shake}" svc:Shake.HasError="{Binding ServerField.HasError}"
+                             ToolTip="Örn. dc01.ornek.local veya ornek.local" Margin="0,0,16,0"/>
+                    <CheckBox Content="LDAPS (636)" IsChecked="{Binding UseLdaps}" Margin="0,4,16,4" VerticalAlignment="Center"
+                              ToolTip="Kapalıyken LDAP 389 üzerinde Kerberos/Negotiate imzalama + şifreleme kullanılır."/>
+                    <CheckBox Content="Farklı kimlik bilgisi" IsChecked="{Binding UseAltCreds}" Margin="0,4,8,4" VerticalAlignment="Center"/>
+                    <StackPanel Orientation="Horizontal" Visibility="{Binding UseAltCreds, Converter={StaticResource BoolToVis}}">
+                        <TextBox Width="190" Text="{Binding UserName, UpdateSourceTrigger=PropertyChanged}" ToolTip="ETKİALANI\kullanici veya kullanici@ornek.local"
+                                 svc:Shake.Trigger="{Binding UserField.Shake}" svc:Shake.HasError="{Binding UserField.HasError}" Margin="0,0,6,0"/>
+                        <PasswordBox x:Name="Pwd" Width="160" ToolTip="Parola yalnızca bellekte tutulur, kaydedilmez." Margin="0,0,16,0"/>
+                    </StackPanel>
+                </WrapPanel>
+                <DockPanel Margin="0,8,0,0" LastChildFill="True">
+                    <Button DockPanel.Dock="Left" Content="Bağlan ve tara" Style="{StaticResource AccentButton}" Command="{Binding ScanCommand}" CommandParameter="{Binding ElementName=Pwd}"/>
+                    <Button DockPanel.Dock="Left" Content="İptal" Command="{Binding CancelCommand}" Margin="8,0,0,0"/>
+                    <Button DockPanel.Dock="Left" Content="Demo verisi" Command="{Binding DemoCommand}" Margin="8,0,0,0" ToolTip="Uydurma veriyle arayüzü inceleyin (gerçek AD gerekmez)."/>
+                    <TextBlock Text="{Binding ServerField.Error}" Style="{StaticResource FieldError}" DockPanel.Dock="Left" Margin="12,0,0,0" VerticalAlignment="Center"
+                               Visibility="{Binding ServerField.HasError, Converter={StaticResource BoolToVis}}"/>
+                    <TextBlock Text="{Binding UserField.Error}" Style="{StaticResource FieldError}" DockPanel.Dock="Left" Margin="12,0,0,0" VerticalAlignment="Center"
+                               Visibility="{Binding UserField.HasError, Converter={StaticResource BoolToVis}}"/>
+                    <TextBlock Text="{Binding Status}" Foreground="{StaticResource TextDim}" VerticalAlignment="Center" Margin="14,0,0,0" TextTrimming="CharacterEllipsis"/>
+                </DockPanel>
+            </StackPanel>
+        </Border>
+
+        <TabControl Margin="0">
+            <TabItem Header="Özet">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel Margin="16">
+                        <TextBlock Text="{Binding DomainText}" Style="{StaticResource H1}"/>
+                        <TextBlock Text="Henüz tarama yapılmadı. Etki alanına bağlanın veya Demo verisi ile inceleyin." Style="{StaticResource Hint}"
+                                   Visibility="{Binding HasReport, Converter={StaticResource InverseBoolToVis}}"/>
+                        <StackPanel Visibility="{Binding HasReport, Converter={StaticResource BoolToVis}}">
+                            <TextBlock Text="{Binding GeneratedText}" Style="{StaticResource Hint}"/>
+                            <ItemsControl ItemsSource="{Binding Cards}" Margin="0,8,0,0">
+                                <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Style="{StaticResource Card}" Width="190" Margin="0,0,10,10" Padding="14,10">
+                                            <StackPanel>
+                                                <TextBlock Text="{Binding Title}" Style="{StaticResource Caption}"/>
+                                                <TextBlock Text="{Binding Value}" FontSize="28" FontWeight="SemiBold">
+                                                    <TextBlock.Style>
+                                                        <Style TargetType="TextBlock">
+                                                            <Setter Property="Foreground" Value="{StaticResource Text}"/>
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding Alert}" Value="True"><Setter Property="Foreground" Value="{StaticResource Accent}"/></DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </TextBlock.Style>
+                                                </TextBlock>
+                                                <TextBlock Text="{Binding Note}" Foreground="{StaticResource TextDim}" FontSize="11" TextTrimming="CharacterEllipsis"/>
+                                            </StackPanel>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <TextBlock Text="krbtgt" Style="{StaticResource H2}"/>
+                            <TextBlock Text="{Binding KrbtgtText}">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock" BasedOn="{StaticResource Hint}">
+                                        <Style.Triggers><DataTrigger Binding="{Binding KrbtgtWarn}" Value="True"><Setter Property="Foreground" Value="{StaticResource Warning}"/></DataTrigger></Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                            <TextBlock Text="{Binding MissingGroupsText}" Style="{StaticResource Hint}"/>
+                            <TextBlock Text="Rapor" Style="{StaticResource H2}"/>
+                            <TextBlock Style="{StaticResource Warn}" Text="Dışa aktarılan dosyalar hassas hesap bilgileri ve zafiyetler içerir; erişimi kısıtlı bir yerde saklayın."/>
+                            <WrapPanel Margin="0,6,0,0">
+                                <Button Content="HTML rapor" Style="{StaticResource AccentButton}" Command="{Binding ExportHtmlCommand}" Margin="0,0,8,0"/>
+                                <Button Content="Markdown rapor" Command="{Binding ExportMarkdownCommand}" Margin="0,0,8,0"/>
+                                <Button Content="Tüm bulgular (CSV)" Command="{Binding ExportAllCsvCommand}"/>
+                            </WrapPanel>
+                        </StackPanel>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+            <TabItem Header="{Binding Stale.Header}" Content="{Binding Stale}"/>
+            <TabItem Header="{Binding PwdAge.Header}" Content="{Binding PwdAge}"/>
+            <TabItem Header="{Binding Flags.Header}" Content="{Binding Flags}"/>
+            <TabItem Header="{Binding PrivFindings.Header}">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="2*"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="2*"/>
+                    </Grid.RowDefinitions>
+                    <DockPanel Margin="16,16,16,6">
+                        <DockPanel DockPanel.Dock="Top" LastChildFill="False" Margin="0,0,0,8">
+                            <TextBlock Text="Özyinelemeli üyelikler" Style="{StaticResource H2}" Margin="0,0,16,0" VerticalAlignment="Center"/>
+                            <TextBlock Text="Ara" Style="{StaticResource Label}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                            <TextBox Width="220" Text="{Binding MemberSearch, UpdateSourceTrigger=PropertyChanged}"/>
+                            <Button DockPanel.Dock="Right" Content="CSV dışa aktar" Command="{Binding ExportMembersCommand}"/>
+                        </DockPanel>
+                        <DataGrid ItemsSource="{Binding MembershipView}" AutoGenerateColumns="False" IsReadOnly="True" HeadersVisibility="Column">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="Grup" Binding="{Binding Group}" Width="200"/>
+                                <DataGridTextColumn Header="Üye" Binding="{Binding Member}" Width="180"/>
+                                <DataGridTextColumn Header="Tür" Binding="{Binding DisplayKind}" Width="90"/>
+                                <DataGridCheckBoxColumn Header="Etkin" Binding="{Binding Enabled, Mode=OneWay}" Width="60"/>
+                                <DataGridCheckBoxColumn Header="Protected Users" Binding="{Binding InProtectedUsers, Mode=OneWay}" Width="110"/>
+                                <DataGridTextColumn Header="DN" Binding="{Binding DistinguishedName}" Width="*"/>
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </DockPanel>
+                    <GridSplitter Grid.Row="1" Height="5" HorizontalAlignment="Stretch"/>
+                    <DockPanel Grid.Row="2" Margin="16,6">
+                        <DockPanel DockPanel.Dock="Top" LastChildFill="False" Margin="0,0,0,6">
+                            <TextBlock Text="Üyelik değişiklikleri (anlık görüntü farkı)" Style="{StaticResource H2}" Margin="0,0,12,0" VerticalAlignment="Center"/>
+                            <TextBlock Text="{Binding SnapshotText}" Foreground="{StaticResource TextDim}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" MaxWidth="640"/>
+                            <Button DockPanel.Dock="Right" Content="CSV dışa aktar" Command="{Binding ExportChangesCommand}"/>
+                        </DockPanel>
+                        <DataGrid ItemsSource="{Binding Changes}" AutoGenerateColumns="False" IsReadOnly="True" HeadersVisibility="Column">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="Grup" Binding="{Binding Group}" Width="200"/>
+                                <DataGridTextColumn Header="Üye" Binding="{Binding Member}" Width="180"/>
+                                <DataGridTextColumn Header="Değişiklik" Binding="{Binding Change}" Width="100"/>
+                                <DataGridTextColumn Header="Zaman aralığı (yerel)" Binding="{Binding Window}" Width="260"/>
+                                <DataGridTextColumn Header="DN" Binding="{Binding DistinguishedName}" Width="*"/>
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </DockPanel>
+                    <GridSplitter Grid.Row="3" Height="5" HorizontalAlignment="Stretch"/>
+                    <ContentControl Grid.Row="4" Content="{Binding PrivFindings}" Focusable="False"/>
+                </Grid>
+            </TabItem>
+            <TabItem Header="{Binding Kerberoast.Header}" Content="{Binding Kerberoast}"/>
+            <TabItem Header="Ayarlar">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel Margin="16" MaxWidth="720" HorizontalAlignment="Left">
+                        <TextBlock Text="Eşikler (gün)" Style="{StaticResource H2}" Margin="0,0,0,8"/>
+                        <Grid>
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="330"/><ColumnDefinition Width="120"/></Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/></Grid.RowDefinitions>
+                            <TextBlock Text="Eski hesap: son oturumdan bu yana" VerticalAlignment="Center"/>
+                            <TextBox Grid.Column="1" Text="{Binding StaleDays}" Margin="0,3"/>
+                            <TextBlock Grid.Row="1" Text="Parola yaşı eşiği" VerticalAlignment="Center"/>
+                            <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding PwdDays}" Margin="0,3"/>
+                            <TextBlock Grid.Row="2" Text="Kerberoasting: eski parola eşiği" VerticalAlignment="Center"/>
+                            <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding KerbDays}" Margin="0,3"/>
+                            <TextBlock Grid.Row="3" Text="krbtgt parola yaşı uyarısı" VerticalAlignment="Center"/>
+                            <TextBox Grid.Row="3" Grid.Column="1" Text="{Binding KrbtgtDays}" Margin="0,3"/>
+                        </Grid>
+                        <TextBlock Text="Hariç tutulan hesaplar" Style="{StaticResource H2}"/>
+                        <TextBlock Style="{StaticResource Hint}" Text="Her satıra bir sAMAccountName (örn. acil durum / break-glass hesapları). Bu hesaplar bulgulara dahil edilmez; üyelik listesinde görünmeye devam eder."/>
+                        <TextBox Text="{Binding ExcludedText}" AcceptsReturn="True" Height="120" VerticalScrollBarVisibility="Auto" TextWrapping="NoWrap"/>
+                        <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                            <Button Content="Kaydet ve yeniden hesapla" Style="{StaticResource AccentButton}" Command="{Binding SaveSettingsCommand}"/>
+                            <TextBlock Text="{Binding SettingsStatus}" Foreground="{StaticResource TextDim}" VerticalAlignment="Center" Margin="12,0,0,0"/>
+                        </StackPanel>
+                        <TextBlock Text="Veri ve gizlilik" Style="{StaticResource H2}"/>
+                        <TextBlock Style="{StaticResource Hint}" Text="Uygulama Active Directory'yi yalnızca okur (LDAP arama); hiçbir nesneyi değiştirmez. Kimlik bilgileri yalnızca bellekte tutulur. Telemetri yoktur. Ayarlar ve ayrıcalıklı grup anlık görüntüleri aşağıdaki klasörde saklanır (CRYPTON_AD_DATA_DIR ile değiştirilebilir):"/>
+                        <TextBox Text="{Binding DataDir, Mode=OneWay}" IsReadOnly="True"/>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+        </TabControl>
+    </DockPanel>
+</Window>

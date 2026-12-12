@@ -1,0 +1,274 @@
+using System.Collections.ObjectModel;
+using System.ComponentModel;
+using System.Security;
+using System.Windows.Controls;
+using System.Windows.Data;
+using System.Windows.Input;
+using Crypton.AD.Core.Analysis;
+using Crypton.AD.Core.Demo;
+using Crypton.AD.Core.Export;
+using Crypton.AD.Core.Ldap;
+using Crypton.AD.Core.Model;
+using Crypton.AD.Core.Storage;
+using Crypton.App.Mvvm;
+using Crypton.App.Services;
+
+namespace Crypton.App.ViewModels;
+
+public sealed record SummaryCard(string Title, string Value, string Note, bool Alert);
+
+public sealed class MainViewModel : ObservableObject
+{
+    private readonly SettingsStore _settingsStore;
+    private readonly SnapshotStore _snapshots;
+    private AppSettings _settings;
+    private DirectoryData? _data;
+    private PrivilegedSnapshot? _prevSnapshot, _curSnapshot;
+    private CancellationTokenSource? _cts;
+
+    private bool _useCurrentDomain = true, _useLdaps, _useAltCreds, _isBusy;
+    private string _server = "", _userName = "", _status = "Bağlı değil. \"Bağlan ve tara\" ile oturum açmış kullanıcının etki alanını tarayın.";
+    private string _memberSearch = "";
+    private AnalysisReport? _report;
+    private string _staleDays = "", _pwdDays = "", _kerbDays = "", _krbtgtDays = "", _excluded = "";
+
+    public MainViewModel(AppPaths paths)
+    {
+        _settingsStore = new SettingsStore(paths);
+        _snapshots = new SnapshotStore(paths.SnapshotsDir);
+        DataDir = paths.Root;
+        _settings = _settingsStore.Load();
+        _server = _settings.LastServer ?? "";
+        LoadSettingsFields();
+
+        Stale = new(Category.EskiHesap, "Etkin olup lastLogonTimestamp değeri eşikten eski olan veya hiç oturum açmamış (oluşturulma tarihi eşikten eski) hesaplar. lastLogonTimestamp çoğaltma gecikmesi nedeniyle ~14 güne kadar geride olabilir.");
+        PwdAge = new(Category.ParolaYasi, "Etkin kullanıcıların parola yaşı: eşikten eski pwdLastSet, pwdLastSet=0 (sonraki oturumda değiştirmeli) ve oluşturulduğundan beri hiç değişmemiş parolalar.");
+        Flags = new(Category.HesapBayragi, "userAccountControl riskli bayrakları (etkin hesaplar): parola süresi dolmaz, parola gerekmez, tersine çevrilebilir şifreleme, ön kimlik doğrulama kapalı (AS-REP), DC dışı kısıtlamasız yetki devri, yalnız DES.");
+        PrivFindings = new(Category.AyricalikliGrup, "Ayrıcalıklı gruplarla ilgili bulgular: üyelik değişiklikleri (anlık görüntü farkı), devre dışı üyeler, Protected Users dışındaki ayrıcalıklı kullanıcılar, adminCount=1 artıkları.");
+        Kerberoast = new(Category.Kerberoasting, "SPN tanımlı etkin kullanıcı hesapları (bilgisayarlar ve krbtgt hariç). Yalnızca envanterdir: bilet istenmez, hiçbir saldırı yapılmaz.");
+        Tabs = [Stale, PwdAge, Flags, PrivFindings, Kerberoast];
+
+        MembershipView = CollectionViewSource.GetDefaultView(Memberships);
+        MembershipView.Filter = o => o is MembershipRow r && (string.IsNullOrWhiteSpace(_memberSearch)
+            || r.Group.Contains(_memberSearch.Trim(), StringComparison.CurrentCultureIgnoreCase)
+            || r.Member.Contains(_memberSearch.Trim(), StringComparison.CurrentCultureIgnoreCase));
+
+        ScanCommand = new AsyncCommand(p => ScanAsync(p as PasswordBox), _ => !IsBusy);
+        DemoCommand = new AsyncCommand(DemoAsync, () => !IsBusy);
+        CancelCommand = new RelayCommand(() => _cts?.Cancel(), () => IsBusy);
+        SaveSettingsCommand = new RelayCommand(SaveSettings);
+        ExportHtmlCommand = new RelayCommand(() => Exporter.SaveText("HTML rapor", FileBase + ".html", "HTML (*.html)|*.html", () => ReportWriter.Html(_report!)), () => _report != null);
+        ExportMarkdownCommand = new RelayCommand(() => Exporter.SaveText("Markdown rapor", FileBase + ".md", "Markdown (*.md)|*.md", () => ReportWriter.Markdown(_report!)), () => _report != null);
+        ExportAllCsvCommand = new RelayCommand(() => Exporter.SaveText("Tüm bulgular (CSV)", FileBase + "-bulgular.csv", "CSV (*.csv)|*.csv", () => Csv.Findings(_report!.Findings)), () => _report != null);
+        ExportMembersCommand = new RelayCommand(() => Exporter.SaveText("Üyelikler (CSV)", FileBase + "-uyelikler.csv", "CSV (*.csv)|*.csv", () => Csv.Memberships(MembershipView.Cast<MembershipRow>())), () => Memberships.Count > 0);
+        ExportChangesCommand = new RelayCommand(() => Exporter.SaveText("Değişiklikler (CSV)", FileBase + "-degisiklikler.csv", "CSV (*.csv)|*.csv", () => Csv.Changes(Changes)), () => Changes.Count > 0);
+    }
+
+    public string DataDir { get; }
+    public FindingsTabViewModel Stale { get; }
+    public FindingsTabViewModel PwdAge { get; }
+    public FindingsTabViewModel Flags { get; }
+    public FindingsTabViewModel PrivFindings { get; }
+    public FindingsTabViewModel Kerberoast { get; }
+    public IReadOnlyList<FindingsTabViewModel> Tabs { get; }
+    public ObservableCollection<SummaryCard> Cards { get; } = [];
+    public ObservableCollection<MembershipRow> Memberships { get; } = [];
+    public ICollectionView MembershipView { get; }
+    public ObservableCollection<MembershipChange> Changes { get; } = [];
+
+    public ICommand ScanCommand { get; }
+    public ICommand DemoCommand { get; }
+    public ICommand CancelCommand { get; }
+    public ICommand SaveSettingsCommand { get; }
+    public ICommand ExportHtmlCommand { get; }
+    public ICommand ExportMarkdownCommand { get; }
+    public ICommand ExportAllCsvCommand { get; }
+    public ICommand ExportMembersCommand { get; }
+    public ICommand ExportChangesCommand { get; }
+
+    public bool UseCurrentDomain { get => _useCurrentDomain; set => Set(ref _useCurrentDomain, value); }
+    public string Server { get => _server; set => Set(ref _server, value); }
+    public bool UseLdaps { get => _useLdaps; set => Set(ref _useLdaps, value); }
+    public bool UseAltCreds { get => _useAltCreds; set => Set(ref _useAltCreds, value); }
+    public string UserName { get => _userName; set => Set(ref _userName, value); }
+    public FieldState ServerField { get; } = new();
+    public FieldState UserField { get; } = new();
+    public bool IsBusy { get => _isBusy; private set => Set(ref _isBusy, value); }
+    public string Status { get => _status; private set => Set(ref _status, value); }
+    public bool HasReport => _report != null;
+    public bool IsDemo => _report?.IsDemo == true;
+    public string DomainText => _report == null ? "—" : _report.Domain.DnsName + (_report.Domain.Server is { } s ? $"  ·  {s}" : "");
+    public string GeneratedText => _report == null ? "" : $"Tarama: {_report.GeneratedUtc.ToLocalTime():yyyy-MM-dd HH:mm}";
+    public string KrbtgtText => _report?.Krbtgt is not { } k ? "krbtgt okunamadı"
+        : k.AgeDays is int d ? $"krbtgt parolası {d} gün önce değişti ({k.PwdLastSetUtc:yyyy-MM-dd})" : "krbtgt parola tarihi bilinmiyor";
+    public bool KrbtgtWarn => _report?.Krbtgt?.Warn == true;
+    public string MissingGroupsText => _report is { MissingGroups.Count: > 0 } r ? "Bulunamayan gruplar: " + string.Join(", ", r.MissingGroups) : "";
+    public string SnapshotText => _report == null ? "" : IsDemo
+        ? "Demo: değişiklikler uydurma bir önceki görüntüyle karşılaştırılıyor (diske kaydedilmez)."
+        : _report.PreviousSnapshotUtc is DateTime p
+            ? $"Önceki anlık görüntü: {p.ToLocalTime():yyyy-MM-dd HH:mm}. Değişiklik zamanı bu iki tarama arasındadır."
+            : "İlk anlık görüntü kaydedildi; değişiklikler bir sonraki taramada gösterilecek.";
+    public string MemberSearch { get => _memberSearch; set { if (Set(ref _memberSearch, value)) MembershipView.Refresh(); } }
+
+    public string StaleDays { get => _staleDays; set => Set(ref _staleDays, value); }
+    public string PwdDays { get => _pwdDays; set => Set(ref _pwdDays, value); }
+    public string KerbDays { get => _kerbDays; set => Set(ref _kerbDays, value); }
+    public string KrbtgtDays { get => _krbtgtDays; set => Set(ref _krbtgtDays, value); }
+    public string ExcludedText { get => _excluded; set => Set(ref _excluded, value); }
+    public string SettingsStatus { get; private set; } = "";
+
+    private string FileBase => "crypton-ad-" + (_report?.Domain.DnsName ?? "rapor") + "-" + DateTime.Now.ToString("yyyyMMdd-HHmm");
+
+    private async Task ScanAsync(PasswordBox? pb)
+    {
+        ServerField.Clear();
+        UserField.Clear();
+        if (!UseCurrentDomain && string.IsNullOrWhiteSpace(Server)) { ServerField.Fail("DC veya etki alanı adı girin."); return; }
+        if (UseAltCreds && string.IsNullOrWhiteSpace(UserName)) { UserField.Fail("Kullanıcı adı girin (ETKİALANI\\kullanici veya UPN)."); return; }
+
+        SecureString? pwd = UseAltCreds ? pb?.SecurePassword.Copy() : null;
+        try
+        {
+            var src = new LdapDirectorySource(new LdapOptions
+            {
+                Server = UseCurrentDomain ? null : Server.Trim(),
+                UseLdaps = UseLdaps,
+                UserName = UseAltCreds ? UserName.Trim() : null,
+                Password = pwd,
+            });
+            await RunAsync(src, demo: false);
+            if (!UseCurrentDomain && _data != null)
+            {
+                _settings.LastServer = Server.Trim();
+                TrySaveSettings();
+            }
+        }
+        finally
+        {
+            pwd?.Dispose();
+        }
+    }
+
+    private Task DemoAsync() => RunAsync(new DemoDirectorySource(DateTime.UtcNow), demo: true);
+
+    private async Task RunAsync(IDirectorySource source, bool demo)
+    {
+        IsBusy = true;
+        _cts = new CancellationTokenSource();
+        var done = false;
+        var progress = new Progress<string>(s => { if (!done) Status = s; });
+        try
+        {
+            var data = await source.LoadAsync(progress, _cts.Token);
+            done = true;
+            var now = DateTime.UtcNow;
+            var cur = PrivilegedSnapshot.From(data, now);
+            PrivilegedSnapshot? prev;
+            if (demo) prev = ((DemoDirectorySource)source).PreviousSnapshot();
+            else
+            {
+                prev = _snapshots.LoadLatest(data.Domain.DnsName);
+                try { _snapshots.Save(cur); }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                {
+                    Dialogs.Info("Uyarı", "Anlık görüntü kaydedilemedi: " + ex.Message);
+                }
+            }
+            _data = data;
+            _prevSnapshot = prev;
+            _curSnapshot = cur;
+            Reanalyze();
+            Status = demo ? "DEMO VERİSİ yüklendi — gerçek bir etki alanı değildir." : $"Tarama tamamlandı: {data.Domain.DnsName}, {data.Accounts.Count} hesap.";
+        }
+        catch (Exception ex)
+        {
+            done = true;
+            Status = "Bağlantı/tarama başarısız.";
+            Dialogs.Info("Bağlanılamadı", AdErrors.ToTurkish(ex), error: true);
+        }
+        finally
+        {
+            _cts.Dispose();
+            _cts = null;
+            IsBusy = false;
+            CommandManager.InvalidateRequerySuggested();
+        }
+    }
+
+    private void Reanalyze()
+    {
+        if (_data == null) return;
+        _report = Analyzer.Analyze(_data, _settings, _curSnapshot?.TakenUtc ?? DateTime.UtcNow, _prevSnapshot, _curSnapshot);
+        foreach (var t in Tabs) t.Load(_report.In(t.Category));
+        Memberships.Clear();
+        foreach (var m in _report.Memberships) Memberships.Add(m);
+        Changes.Clear();
+        foreach (var c in _report.Changes) Changes.Add(c);
+        BuildCards(_report);
+        foreach (var p in new[] { nameof(HasReport), nameof(IsDemo), nameof(DomainText), nameof(GeneratedText), nameof(KrbtgtText),
+                     nameof(KrbtgtWarn), nameof(MissingGroupsText), nameof(SnapshotText) })
+            Raise(p);
+    }
+
+    private void BuildCards(AnalysisReport r)
+    {
+        Cards.Clear();
+        Cards.Add(new("Kritik", r.Count(Severity.Kritik).ToString(), "bulgu", r.Count(Severity.Kritik) > 0));
+        Cards.Add(new("Yüksek", r.Count(Severity.Yüksek).ToString(), "bulgu", r.Count(Severity.Yüksek) > 0));
+        Cards.Add(new("Orta", r.Count(Severity.Orta).ToString(), "bulgu", false));
+        Cards.Add(new("Düşük / Bilgi", (r.Count(Severity.Düşük) + r.Count(Severity.Bilgi)).ToString(), "bulgu", false));
+        foreach (var t in Tabs)
+        {
+            var f = r.In(t.Category).ToList();
+            var high = f.Count(x => x.Severity >= Severity.Yüksek);
+            Cards.Add(new(t.Title, f.Count.ToString(), high > 0 ? $"{high} yüksek/kritik" : "yüksek/kritik yok", high > 0));
+        }
+        Cards.Add(new("Ayrıcalıklı üye", r.Memberships.Where(m => m.Group != "Protected Users").Select(m => m.DistinguishedName)
+            .Distinct(StringComparer.OrdinalIgnoreCase).Count().ToString(), "benzersiz hesap", false));
+        Cards.Add(new("Hesaplar", r.AccountCount.ToString(), $"{r.EnabledUserCount} etkin kullanıcı · {r.EnabledComputerCount} etkin bilgisayar", false));
+    }
+
+    private void LoadSettingsFields()
+    {
+        StaleDays = _settings.StaleDays.ToString();
+        PwdDays = _settings.PasswordAgeDays.ToString();
+        KerbDays = _settings.KerberoastPasswordAgeDays.ToString();
+        KrbtgtDays = _settings.KrbtgtWarnDays.ToString();
+        ExcludedText = string.Join(Environment.NewLine, _settings.ExcludedAccounts);
+    }
+
+    private void SaveSettings()
+    {
+        if (!TryDays(StaleDays, out var a) || !TryDays(PwdDays, out var b) || !TryDays(KerbDays, out var c) || !TryDays(KrbtgtDays, out var d))
+        {
+            SetSettingsStatus("Gün eşikleri 1 ile 3650 arasında tam sayı olmalıdır.");
+            return;
+        }
+        _settings.StaleDays = a;
+        _settings.PasswordAgeDays = b;
+        _settings.KerberoastPasswordAgeDays = c;
+        _settings.KrbtgtWarnDays = d;
+        _settings.ExcludedAccounts = ExcludedText.Split(['\r', '\n', ',', ';'], StringSplitOptions.RemoveEmptyEntries).ToList();
+        if (TrySaveSettings()) SetSettingsStatus("Ayarlar kaydedildi" + (_data != null ? " ve rapor yeniden hesaplandı." : "."));
+        LoadSettingsFields();
+        Reanalyze();
+    }
+
+    private bool TrySaveSettings()
+    {
+        try { _settingsStore.Save(_settings); return true; }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            SetSettingsStatus("Ayarlar kaydedilemedi: " + ex.Message);
+            return false;
+        }
+    }
+
+    private void SetSettingsStatus(string s)
+    {
+        SettingsStatus = s;
+        Raise(nameof(SettingsStatus));
+    }
+
+    private static bool TryDays(string s, out int v) => int.TryParse(s.Trim(), out v) && v is >= 1 and <= 3650;
+}
