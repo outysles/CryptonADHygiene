@@ -263,7 +263,7 @@
                             <Grid>
                                 <Grid.ColumnDefinitions><ColumnDefinition Width="3*"/><ColumnDefinition Width="14"/><ColumnDefinition Width="2*" MinWidth="280"/></Grid.ColumnDefinitions>
                                 <!-- En önemli bulgular -->
-                                <Border Style="{StaticResource Panel}" Padding="0" VerticalAlignment="Top">
+                                <Border Style="{StaticResource Panel}" Padding="0">
                                     <StackPanel>
                                         <DockPanel Margin="18,14,18,8">
                                             <TextBlock Text="En önemli bulgular" FontSize="15" FontWeight="SemiBold"/>
@@ -304,12 +304,13 @@
                                 </Border>
 
                                 <!-- Temel bilgiler + rapor -->
-                                <StackPanel Grid.Column="2">
+                                <Grid Grid.Column="2">
+                                    <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="*"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
                                     <Border Style="{StaticResource Panel}" Padding="0" Margin="0,0,0,10">
                                         <Grid>
                                             <Grid.ColumnDefinitions><ColumnDefinition Width="4"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
                                             <Border CornerRadius="5,0,0,5" Background="{Binding KrbtgtState, Converter={StaticResource SeverityBrush}}"/>
-                                            <DockPanel Grid.Column="1" Margin="14,12">
+                                            <DockPanel Grid.Column="1" Margin="14,12" VerticalAlignment="Center">
                                                 <Border Style="{StaticResource StatIcon}" Background="{Binding KrbtgtState, Converter={StaticResource SeverityBrush}, ConverterParameter=soft}">
                                                     <TextBlock Text="&#xE192;" Style="{StaticResource Icon}" Foreground="{Binding KrbtgtState, Converter={StaticResource SeverityBrush}}" HorizontalAlignment="Center"/>
                                                 </Border>
@@ -321,10 +322,10 @@
                                             </DockPanel>
                                         </Grid>
                                     </Border>
-                                    <Grid Margin="0,0,0,10">
+                                    <Grid Grid.Row="1" Margin="0,0,0,10">
                                         <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="10"/><ColumnDefinition/></Grid.ColumnDefinitions>
                                         <Border Style="{StaticResource Panel}" Padding="14,12">
-                                            <DockPanel>
+                                            <DockPanel VerticalAlignment="Center">
                                                 <Border Style="{StaticResource StatIcon}"><TextBlock Text="&#xE716;" Style="{StaticResource Icon}" Foreground="{StaticResource TextDim}" HorizontalAlignment="Center"/></Border>
                                                 <StackPanel>
                                                     <TextBlock Text="NESNELER" Style="{StaticResource Caption}"/>
@@ -334,7 +335,7 @@
                                         </Border>
                                         <Border Grid.Column="2" Style="{StaticResource Panel}" Padding="14,12"
                                                 ToolTip="Ayrıcalıklı gruplardaki benzersiz hesap sayısı (Protected Users hariç)">
-                                            <DockPanel>
+                                            <DockPanel VerticalAlignment="Center">
                                                 <Border Style="{StaticResource StatIcon}"><TextBlock Text="&#xE83D;" Style="{StaticResource Icon}" Foreground="{StaticResource TextDim}" HorizontalAlignment="Center"/></Border>
                                                 <StackPanel>
                                                     <TextBlock Text="AYRICALIKLI ÜYE" Style="{StaticResource Caption}"/>
@@ -343,8 +344,8 @@
                                             </DockPanel>
                                         </Border>
                                     </Grid>
-                                    <Border Style="{StaticResource Panel}" Padding="14,10" Margin="0,0,0,10">
-                                        <UniformGrid Rows="1">
+                                    <Border Grid.Row="2" Style="{StaticResource Panel}" Padding="14,10" Margin="0,0,0,10">
+                                        <UniformGrid Rows="1" VerticalAlignment="Center">
                                             <StackPanel>
                                                 <TextBlock Text="ETKİN KULLANICI" Style="{StaticResource Caption}"/>
                                                 <TextBlock Text="{Binding EnabledUserCount}" FontSize="15" FontWeight="SemiBold"/>
@@ -355,8 +356,8 @@
                                             </StackPanel>
                                         </UniformGrid>
                                     </Border>
-                                    <TextBlock Text="{Binding MissingGroupsText}" Style="{StaticResource Hint}" TextWrapping="Wrap"/>
-                                    <Border Style="{StaticResource Panel}" Padding="14,12">
+                                    <TextBlock Grid.Row="3" Text="{Binding MissingGroupsText}" Style="{StaticResource Hint}" TextWrapping="Wrap"/>
+                                    <Border Grid.Row="4" Style="{StaticResource Panel}" Padding="14,12">
                                         <StackPanel>
                                             <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
                                                 <TextBlock Text="&#xE8A5;" Style="{StaticResource Icon}" Foreground="{StaticResource TextDim}" Margin="0,0,8,0"/>
@@ -373,7 +374,7 @@
                                             </DockPanel>
                                         </StackPanel>
                                     </Border>
-                                </StackPanel>
+                                </Grid>
                             </Grid>
                         </StackPanel>
                     </StackPanel>
