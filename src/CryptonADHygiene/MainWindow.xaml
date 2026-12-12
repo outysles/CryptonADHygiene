@@ -1,4 +1,4 @@
-<Window x:Class="Crypton.App.MainWindow"
+﻿<Window x:Class="Crypton.App.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="clr-namespace:Crypton.App.ViewModels"
@@ -209,7 +209,8 @@
                     </Border>
                 <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto">
                     <StackPanel Margin="24" MaxWidth="720" HorizontalAlignment="Left">
-                        <StackPanel Visibility="{Binding IsThresholdsSection, Converter={StaticResource BoolToVis}}">
+                        <Border Style="{StaticResource Panel}" Padding="20" Visibility="{Binding IsThresholdsSection, Converter={StaticResource BoolToVis}}">
+                        <StackPanel>
                         <Grid>
                             <Grid.ColumnDefinitions><ColumnDefinition Width="330"/><ColumnDefinition Width="120"/></Grid.ColumnDefinitions>
                             <Grid.RowDefinitions><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/></Grid.RowDefinitions>
@@ -227,8 +228,10 @@
                             <TextBlock Text="{Binding SettingsStatus}" Foreground="{StaticResource TextDim}" VerticalAlignment="Center" Margin="12,0,0,0"/>
                         </StackPanel>
                         </StackPanel>
+                        </Border>
 
-                        <StackPanel Visibility="{Binding IsExclusionsSection, Converter={StaticResource BoolToVis}}">
+                        <Border Style="{StaticResource Panel}" Padding="20" Visibility="{Binding IsExclusionsSection, Converter={StaticResource BoolToVis}}">
+                        <StackPanel>
                         <TextBlock Style="{StaticResource Hint}" Text="Her satıra bir sAMAccountName (örn. acil durum / break-glass hesapları). Bu hesaplar bulgulara dahil edilmez; üyelik listesinde görünmeye devam eder."/>
                         <TextBox Text="{Binding ExcludedText}" AcceptsReturn="True" Height="220" VerticalScrollBarVisibility="Auto" TextWrapping="NoWrap"/>
                         <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
@@ -236,13 +239,16 @@
                             <TextBlock Text="{Binding ExclusionsStatus}" Foreground="{StaticResource TextDim}" VerticalAlignment="Center" Margin="12,0,0,0"/>
                         </StackPanel>
                         </StackPanel>
+                        </Border>
 
-                        <StackPanel Visibility="{Binding IsPrivacySection, Converter={StaticResource BoolToVis}}">
+                        <Border Style="{StaticResource Panel}" Padding="20" Visibility="{Binding IsPrivacySection, Converter={StaticResource BoolToVis}}">
+                        <StackPanel>
                         <TextBlock Style="{StaticResource Hint}" Text="Uygulama Active Directory'yi yalnızca okur (LDAP arama); hiçbir nesneyi değiştirmez. Telemetri yoktur."/>
                         <TextBlock Style="{StaticResource Hint}" Text="&quot;Farklı kimlik bilgisi&quot; kaydedilirse Windows DPAPI ile (geçerli Windows kullanıcısı + ek entropi) şifrelenerek saklanır; aynı Windows kullanıcısıyla oturum açan herkes bu bilgiyle tarama yapabilir. Kimlik bilgisi günlüğe yazılmaz ve dışa aktarılmaz; bağlantı çubuğundaki Düzenle penceresinden silinebilir."/>
                         <TextBlock Style="{StaticResource Hint}" Text="Ayarlar, şifreli kimlik bilgisi ve ayrıcalıklı grup anlık görüntüleri aşağıdaki klasörde saklanır (CRYPTON_AD_DATA_DIR ile değiştirilebilir):"/>
                         <TextBox Text="{Binding DataDir, Mode=OneWay}" IsReadOnly="True"/>
                         </StackPanel>
+                        </Border>
                     </StackPanel>
                 </ScrollViewer>
                 </Grid>
