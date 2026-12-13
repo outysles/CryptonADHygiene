@@ -108,8 +108,6 @@
                         Visibility="{Binding IsDemo, Converter={StaticResource BoolToVis}}">
                     <TextBlock Text="DEMO VERİSİ — gerçek etki alanı değil" FontWeight="Bold" Foreground="{StaticResource Danger}"/>
                 </Border>
-                <TextBlock DockPanel.Dock="Right" Text="Salt okunur · kimlik bilgisi DPAPI ile şifreli · telemetri yok" Foreground="{StaticResource TextFaint}"
-                           FontSize="11" VerticalAlignment="Center"/>
             </DockPanel>
         </Border>
 
@@ -484,7 +482,6 @@
 
                         <Border Style="{StaticResource Panel}" Padding="20" Visibility="{Binding IsPrivacySection, Converter={StaticResource BoolToVis}}">
                         <StackPanel>
-                        <TextBlock Style="{StaticResource Hint}" Text="Uygulama Active Directory'yi yalnızca okur (LDAP arama); hiçbir nesneyi değiştirmez. Telemetri yoktur."/>
                         <TextBlock Style="{StaticResource Hint}" Text="&quot;Farklı kimlik bilgisi&quot; kaydedilirse Windows DPAPI ile (geçerli Windows kullanıcısı + ek entropi) şifrelenerek saklanır; aynı Windows kullanıcısıyla oturum açan herkes bu bilgiyle tarama yapabilir. Kimlik bilgisi günlüğe yazılmaz ve dışa aktarılmaz; bağlantı çubuğundaki Düzenle penceresinden silinebilir."/>
                         <TextBlock Style="{StaticResource Hint}" Text="Ayarlar, şifreli kimlik bilgisi ve ayrıcalıklı grup anlık görüntüleri aşağıdaki klasörde saklanır (CRYPTON_AD_DATA_DIR ile değiştirilebilir):"/>
                         <TextBox Text="{Binding DataDir, Mode=OneWay}" IsReadOnly="True"/>
