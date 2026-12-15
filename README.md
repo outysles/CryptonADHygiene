@@ -1,24 +1,28 @@
 # Crypton AD Hygiene
 
-Active Directory hijyen raporlayıcısı (Windows, WPF, .NET 10). **Salt okunur**: eski hesaplar, parola yaşı, riskli UAC bayrakları, ayrıcalıklı grup üyelikleri (değişiklik farkıyla) ve Kerberoasting envanteri. Türkçe arayüz.
+> Active Directory hijyen raporlayıcısı — eski hesaplar, parola yaşı, riskli UAC, ayrıcalıklı gruplar, Kerberoast envanteri.
 
-Ayrıntılı kullanım: [docs/KULLANIM.md](docs/KULLANIM.md)
+![Crypton AD Hygiene](docs/hero.jpg)
 
-## Yapı
+**Salt okunur** LDAP analizi. Türkçe WPF / .NET 10. Değişiklik farkı ile ayrıcalıklı üyelik takibi.
 
-- `src/Crypton.AD.Core` — modeller, `IDirectorySource`, saf analiz kuralları, anlık görüntü farkı, CSV/HTML/Markdown dışa aktarma, LDAP (System.DirectoryServices.Protocols) kaynağı, demo verisi
-- `src/CryptonADHygiene` — WPF/MVVM arayüz
-- `tests/Crypton.AD.Tests` — xUnit, uydurma veriyle
+## Öne çıkanlar
 
-## Derleme
+- Eski / kullanılmayan hesaplar, parola yaşı
+- Riskli UAC bayrakları
+- Ayrıcalıklı grup üyelikleri + anlık görüntü farkı
+- Kerberoasting envanteri
+- CSV / HTML / Markdown
+
+## Hızlı başlangıç
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\build.ps1      # test + dist\CryptonADHygiene.exe (self-contained, tek dosya)
-powershell -ExecutionPolicy Bypass -File .\release.ps1 "Notlar"   # derle, commit, push, GitHub sürümü
+powershell -ExecutionPolicy Bypass -File .\build.ps1
+# → dist\CryptonADHygiene.exe
 ```
 
-İkon: `assets\make-icon.ps1` (`logo.svg` ile aynı geometri).
+Ayrıntılar: [docs/KULLANIM.md](docs/KULLANIM.md)
 
 ## Güvenlik notu
 
-Uygulama AD'yi yalnızca okur. "Farklı kimlik bilgisi" kaydedilirse Windows DPAPI (CurrentUser + ek entropi) ile şifrelenerek veri klasöründe saklanır; aynı Windows kullanıcısıyla oturum açan herkes bu bilgiyle tarama yapabilir. Kimlik bilgisi günlüğe yazılmaz ve dışa aktarılmaz; kimlik bilgisi penceresinden silinebilir.
+AD yalnızca okunur. Farklı kimlik bilgisi kaydedilirse DPAPI (CurrentUser) ile şifrelenir; günlüğe yazılmaz.
