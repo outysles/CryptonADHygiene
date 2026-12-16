@@ -362,7 +362,7 @@
                                                 <TextBlock Text="Rapor dışa aktar" FontSize="14" FontWeight="SemiBold"/>
                                             </StackPanel>
                                             <WrapPanel>
-                                                <Button Content="HTML rapor" Style="{StaticResource AccentButton}" Command="{Binding ExportHtmlCommand}" Margin="0,0,8,6"/>
+                                                <Button Content="HTML rapor" Command="{Binding ExportHtmlCommand}" Margin="0,0,8,6"/>
                                                 <Button Content="Markdown" Command="{Binding ExportMarkdownCommand}" Margin="0,0,8,6"/>
                                                 <Button Content="Tüm bulgular (CSV)" Command="{Binding ExportAllCsvCommand}" Margin="0,0,0,6"/>
                                             </WrapPanel>
