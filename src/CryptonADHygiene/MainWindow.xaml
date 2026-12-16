@@ -122,10 +122,6 @@
                              ToolTip="Örn. dc01.ornek.local veya ornek.local" Margin="0,0,16,0"/>
                     <CheckBox Content="LDAPS (636)" IsChecked="{Binding UseLdaps}" Margin="0,4,16,4" VerticalAlignment="Center"
                               ToolTip="Kapalıyken LDAP 389 üzerinde Kerberos/Negotiate imzalama + şifreleme kullanılır."/>
-                    <CheckBox Content="Farklı kimlik bilgisi" IsChecked="{Binding UseAltCreds}" Margin="0,4,8,4" VerticalAlignment="Center"
-                              ToolTip="Kapalıyken oturum açmış Windows kullanıcısıyla bağlanılır; kayıtlı kimlik bilgisi silinmez."/>
-                    <Button Content="{Binding CredentialButtonText}" Style="{StaticResource LinkButton}" Command="{Binding EditCredentialCommand}"
-                            VerticalAlignment="Center" Margin="0,4,16,4" ToolTip="Kayıtlı kimlik bilgisini düzenle veya sil"/>
                 </WrapPanel>
                 <DockPanel Margin="0,8,0,0" LastChildFill="True">
                     <Button DockPanel.Dock="Left" Content="Bağlan ve tara" Style="{StaticResource AccentButton}" Command="{Binding ScanCommand}"/>
@@ -462,8 +458,8 @@
                             <TextBlock Text="AYARLAR" Foreground="{StaticResource TextDim}" FontSize="11" Margin="16,0,0,8"/>
                             <ListBox SelectedIndex="{Binding SettingsSection}">
                                 <ListBoxItem Content="Eşikler"/>
-                                <ListBoxItem Content="Hariç tutulan hesaplar"/>
-                                <ListBoxItem Content="Veri ve gizlilik"/>
+                                <ListBoxItem Content="Kimlik Bilgisi"/>
+                                <ListBoxItem Content="Veri &amp; Gizlilik"/>
                             </ListBox>
                         </StackPanel>
                     </Border>
@@ -471,39 +467,65 @@
                     <StackPanel Margin="24" MaxWidth="720" HorizontalAlignment="Left">
                         <Border Style="{StaticResource Panel}" Padding="20" Visibility="{Binding IsThresholdsSection, Converter={StaticResource BoolToVis}}">
                         <StackPanel>
-                        <Grid>
-                            <Grid.ColumnDefinitions><ColumnDefinition Width="330"/><ColumnDefinition Width="120"/></Grid.ColumnDefinitions>
-                            <Grid.RowDefinitions><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/></Grid.RowDefinitions>
-                            <TextBlock Text="Eski hesap: son oturumdan bu yana" VerticalAlignment="Center"/>
-                            <TextBox Grid.Column="1" Text="{Binding StaleDays}" Margin="0,3"/>
-                            <TextBlock Grid.Row="1" Text="Parola yaşı eşiği" VerticalAlignment="Center"/>
-                            <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding PwdDays}" Margin="0,3"/>
-                            <TextBlock Grid.Row="2" Text="Kerberoasting: eski parola eşiği" VerticalAlignment="Center"/>
-                            <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding KerbDays}" Margin="0,3"/>
-                            <TextBlock Grid.Row="3" Text="krbtgt parola yaşı uyarısı" VerticalAlignment="Center"/>
-                            <TextBox Grid.Row="3" Grid.Column="1" Text="{Binding KrbtgtDays}" Margin="0,3"/>
-                        </Grid>
-                        <StackPanel Orientation="Horizontal" Margin="0,14,0,0">
-                            <Button Content="Kaydet ve yeniden hesapla" Style="{StaticResource AccentButton}" Command="{Binding SaveSettingsCommand}"/>
+                        <DockPanel Margin="0,4">
+                            <TextBox DockPanel.Dock="Right" Width="120" Text="{Binding StaleDays}" Margin="12,0,0,0" VerticalAlignment="Center"/>
+                            <TextBlock Text="Eski hesap: son oturumdan bu yana" VerticalAlignment="Center" TextWrapping="Wrap"/>
+                        </DockPanel>
+                        <Border Height="1" Background="{StaticResource BorderBrush}" Margin="0,10"/>
+                        <DockPanel Margin="0,4">
+                            <TextBox DockPanel.Dock="Right" Width="120" Text="{Binding PwdDays}" Margin="12,0,0,0" VerticalAlignment="Center"/>
+                            <TextBlock Text="Parola yaşı eşiği" VerticalAlignment="Center" TextWrapping="Wrap"/>
+                        </DockPanel>
+                        <Border Height="1" Background="{StaticResource BorderBrush}" Margin="0,10"/>
+                        <DockPanel Margin="0,4">
+                            <TextBox DockPanel.Dock="Right" Width="120" Text="{Binding KerbDays}" Margin="12,0,0,0" VerticalAlignment="Center"/>
+                            <TextBlock Text="Kerberoasting: eski parola eşiği" VerticalAlignment="Center" TextWrapping="Wrap"/>
+                        </DockPanel>
+                        <Border Height="1" Background="{StaticResource BorderBrush}" Margin="0,10"/>
+                        <DockPanel Margin="0,4">
+                            <TextBox DockPanel.Dock="Right" Width="120" Text="{Binding KrbtgtDays}" Margin="12,0,0,0" VerticalAlignment="Center"/>
+                            <TextBlock Text="Krbtgt parola yaşı uyarısı" VerticalAlignment="Center" TextWrapping="Wrap"/>
+                        </DockPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,16,0,0">
+                            <Button Content="Kaydet &amp; Yeniden Hesapla" Style="{StaticResource AccentButton}" Command="{Binding SaveSettingsCommand}"/>
                             <TextBlock Text="{Binding SettingsStatus}" Foreground="{StaticResource TextDim}" VerticalAlignment="Center" Margin="12,0,0,0"/>
                         </StackPanel>
                         </StackPanel>
                         </Border>
 
-                        <Border Style="{StaticResource Panel}" Padding="20" Visibility="{Binding IsExclusionsSection, Converter={StaticResource BoolToVis}}">
+                        <Border Style="{StaticResource Panel}" Padding="20" Visibility="{Binding IsCredentialsSection, Converter={StaticResource BoolToVis}}">
                         <StackPanel>
-                        <TextBlock Style="{StaticResource Hint}" Text="Her satıra bir sAMAccountName (örn. acil durum / break-glass hesapları). Bu hesaplar bulgulara dahil edilmez; üyelik listesinde görünmeye devam eder."/>
-                        <TextBox Text="{Binding ExcludedText}" AcceptsReturn="True" Height="220" VerticalScrollBarVisibility="Auto" TextWrapping="NoWrap"/>
-                        <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
-                            <Button Content="Kaydet ve yeniden hesapla" Style="{StaticResource AccentButton}" Command="{Binding SaveExclusionsCommand}"/>
-                            <TextBlock Text="{Binding ExclusionsStatus}" Foreground="{StaticResource TextDim}" VerticalAlignment="Center" Margin="12,0,0,0"/>
+                        <TextBlock Text="DURUM" Style="{StaticResource Caption}" Margin="0,0,0,8"/>
+                        <TextBlock Margin="0,0,0,14" TextWrapping="Wrap">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+                                    <Setter Property="Text" Value="Kayıtlı değil — oturum açmış Windows kullanıcısıyla bağlanılır."/>
+                                    <Setter Property="Foreground" Value="{StaticResource TextDim}"/>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding HasSavedCredential}" Value="True">
+                                            <Setter Property="Text" Value="{Binding SavedUserName, StringFormat=Kayıtlı: {0}}"/>
+                                            <Setter Property="Foreground" Value="{StaticResource Text}"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                        <Border Height="1" Background="{StaticResource BorderBrush}" Margin="0,0,0,14"/>
+                        <CheckBox Content="Farklı kimlik bilgisi kullan" IsChecked="{Binding UseAltCreds}" Margin="0,0,0,14"
+                                  ToolTip="Kapalıyken oturum açmış Windows kullanıcısıyla bağlanılır; kayıtlı kimlik bilgisi silinmez."/>
+                        <Border Height="1" Background="{StaticResource BorderBrush}" Margin="0,0,0,14"/>
+                        <TextBlock Style="{StaticResource Hint}" Margin="0,0,0,14"
+                                   Text="Kullanıcı adı ETKİALANI\kullanici veya kullanici@ornek.local biçiminde kaydedilir. Parola Windows DPAPI ile şifrelenir; günlüğe yazılmaz ve dışa aktarılmaz."/>
+                        <StackPanel Orientation="Horizontal">
+                            <Button Content="Kaydet / Düzenle" Style="{StaticResource AccentButton}" Command="{Binding EditCredentialCommand}"/>
+                            <Button Content="Sil" Style="{StaticResource DangerButton}" Command="{Binding DeleteCredentialCommand}" Margin="8,0,0,0"/>
                         </StackPanel>
                         </StackPanel>
                         </Border>
 
                         <Border Style="{StaticResource Panel}" Padding="20" Visibility="{Binding IsPrivacySection, Converter={StaticResource BoolToVis}}">
                         <StackPanel>
-                        <TextBlock Style="{StaticResource Hint}" Text="&quot;Farklı kimlik bilgisi&quot; kaydedilirse Windows DPAPI ile (geçerli Windows kullanıcısı + ek entropi) şifrelenerek saklanır; aynı Windows kullanıcısıyla oturum açan herkes bu bilgiyle tarama yapabilir. Kimlik bilgisi günlüğe yazılmaz ve dışa aktarılmaz; bağlantı çubuğundaki Düzenle penceresinden silinebilir."/>
+                        <TextBlock Style="{StaticResource Hint}" Text="&quot;Kimlik Bilgisi&quot; bölümünden kaydedilen bilgiler Windows DPAPI ile (geçerli Windows kullanıcısı + ek entropi) şifrelenerek saklanır; aynı Windows kullanıcısıyla oturum açan herkes bu bilgiyle tarama yapabilir. Kimlik bilgisi günlüğe yazılmaz ve dışa aktarılmaz; Kimlik Bilgisi sayfasından silinebilir."/>
                         <TextBlock Style="{StaticResource Hint}" Text="Ayarlar, şifreli kimlik bilgisi ve ayrıcalıklı grup anlık görüntüleri aşağıdaki klasörde saklanır (CRYPTON_AD_DATA_DIR ile değiştirilebilir):"/>
                         <TextBox Text="{Binding DataDir, Mode=OneWay}" IsReadOnly="True"/>
                         </StackPanel>

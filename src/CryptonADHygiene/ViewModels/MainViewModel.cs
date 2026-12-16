@@ -39,7 +39,7 @@ public sealed class MainViewModel : ObservableObject
     private string _server = "", _status = "";
     private string _memberSearch = "";
     private AnalysisReport? _report;
-    private string _staleDays = "", _pwdDays = "", _kerbDays = "", _krbtgtDays = "", _excluded = "";
+    private string _staleDays = "", _pwdDays = "", _kerbDays = "", _krbtgtDays = "";
 
     public MainViewModel(AppPaths paths)
     {
@@ -69,10 +69,10 @@ public sealed class MainViewModel : ObservableObject
 
         ScanCommand = new AsyncCommand(ScanAsync, () => !IsBusy);
         EditCredentialCommand = new RelayCommand(() => EditCredential());
+        DeleteCredentialCommand = new RelayCommand(DeleteCredential, () => HasSavedCredential);
         DemoCommand = new AsyncCommand(DemoAsync, () => !IsBusy);
         CancelCommand = new RelayCommand(() => _cts?.Cancel(), () => IsBusy);
         SaveSettingsCommand = new RelayCommand(SaveThresholds);
-        SaveExclusionsCommand = new RelayCommand(SaveExclusions);
         NavigateCommand = new RelayCommand(p =>
         {
             var c = p switch { Category x => x, Finding f => f.Category, CategoryCard k => k.Category, _ => (Category?)null };
@@ -106,8 +106,8 @@ public sealed class MainViewModel : ObservableObject
     public ICommand DemoCommand { get; }
     public ICommand CancelCommand { get; }
     public ICommand EditCredentialCommand { get; }
+    public ICommand DeleteCredentialCommand { get; }
     public ICommand SaveSettingsCommand { get; }
-    public ICommand SaveExclusionsCommand { get; }
     public ICommand ExportHtmlCommand { get; }
     public ICommand ExportMarkdownCommand { get; }
     public ICommand ExportAllCsvCommand { get; }
@@ -132,8 +132,8 @@ public sealed class MainViewModel : ObservableObject
             SaveConnection();
         }
     }
-    public string? SavedUserName { get => _savedUser; private set { if (Set(ref _savedUser, value)) Raise(nameof(CredentialButtonText)); } }
-    public string CredentialButtonText => SavedUserName is { } u ? $"{u} · Düzenle" : "Ayarla";
+    public string? SavedUserName { get => _savedUser; private set { if (Set(ref _savedUser, value)) { Raise(nameof(HasSavedCredential)); CommandManager.InvalidateRequerySuggested(); } } }
+    public bool HasSavedCredential => SavedUserName != null;
     public FieldState ServerField { get; } = new();
     public bool IsBusy { get => _isBusy; private set => Set(ref _isBusy, value); }
     public string Status { get => _status; private set => Set(ref _status, value); }
@@ -181,11 +181,9 @@ public sealed class MainViewModel : ObservableObject
     public string PwdDays { get => _pwdDays; set => Set(ref _pwdDays, value); }
     public string KerbDays { get => _kerbDays; set => Set(ref _kerbDays, value); }
     public string KrbtgtDays { get => _krbtgtDays; set => Set(ref _krbtgtDays, value); }
-    public string ExcludedText { get => _excluded; set => Set(ref _excluded, value); }
     public string SettingsStatus { get; private set; } = "";
-    public string ExclusionsStatus { get; private set; } = "";
 
-    /// <summary>Ayarlar alt menüsü: 0 Eşikler, 1 Hariç tutulan hesaplar, 2 Veri ve gizlilik.</summary>
+    /// <summary>Ayarlar alt menüsü: 0 Eşikler, 1 Kimlik Bilgisi, 2 Veri &amp; Gizlilik.</summary>
     public int SettingsSection
     {
         get => _settingsSection;
@@ -193,12 +191,12 @@ public sealed class MainViewModel : ObservableObject
         {
             if (!Set(ref _settingsSection, value)) return;
             Raise(nameof(IsThresholdsSection));
-            Raise(nameof(IsExclusionsSection));
+            Raise(nameof(IsCredentialsSection));
             Raise(nameof(IsPrivacySection));
         }
     }
     public bool IsThresholdsSection => SettingsSection == 0;
-    public bool IsExclusionsSection => SettingsSection == 1;
+    public bool IsCredentialsSection => SettingsSection == 1;
     public bool IsPrivacySection => SettingsSection == 2;
 
     private string FileBase => "crypton-ad-" + (_report?.Domain.DnsName ?? "rapor") + "-" + DateTime.Now.ToString("yyyyMMdd-HHmm");
@@ -250,9 +248,7 @@ public sealed class MainViewModel : ObservableObject
                     if (!_useAltCreds) { _useAltCreds = true; Raise(nameof(UseAltCreds)); SaveConnection(); }
                     return true;
                 case Dialogs.CredentialAction.Delete:
-                    _credStore.Delete();
-                    SavedUserName = null;
-                    if (_useAltCreds) { _useAltCreds = false; Raise(nameof(UseAltCreds)); SaveConnection(); }
+                    DeleteStoredCredential();
                     return false;
                 default:
                     return false;
@@ -267,6 +263,24 @@ public sealed class MainViewModel : ObservableObject
         {
             pwd?.Dispose();
         }
+    }
+
+    private void DeleteCredential()
+    {
+        if (!HasSavedCredential) return;
+        if (!Dialogs.Confirm("Kimlik bilgisi", "Kayıtlı kullanıcı adı ve parola bu bilgisayardan silinsin mi?", "Sil", danger: true)) return;
+        try { DeleteStoredCredential(); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            Dialogs.Info("Kimlik bilgisi", "Kimlik bilgisi silinemedi: " + ex.Message, error: true);
+        }
+    }
+
+    private void DeleteStoredCredential()
+    {
+        _credStore.Delete();
+        SavedUserName = null;
+        if (_useAltCreds) { _useAltCreds = false; Raise(nameof(UseAltCreds)); SaveConnection(); }
     }
 
     private void SaveConnection()
@@ -358,7 +372,6 @@ public sealed class MainViewModel : ObservableObject
     private void LoadSettingsFields()
     {
         LoadThresholdFields();
-        LoadExclusionFields();
     }
 
     private void LoadThresholdFields()
@@ -368,8 +381,6 @@ public sealed class MainViewModel : ObservableObject
         KerbDays = _settings.KerberoastPasswordAgeDays.ToString();
         KrbtgtDays = _settings.KrbtgtWarnDays.ToString();
     }
-
-    private void LoadExclusionFields() => ExcludedText = string.Join(Environment.NewLine, _settings.ExcludedAccounts);
 
     private string SavedText => "Kaydedildi" + (_data != null ? " ve rapor yeniden hesaplandı." : ".");
 
@@ -386,14 +397,6 @@ public sealed class MainViewModel : ObservableObject
         _settings.KrbtgtWarnDays = d;
         if (TrySaveSettings()) SetSettingsStatus(SavedText);
         LoadThresholdFields();
-        Reanalyze();
-    }
-
-    private void SaveExclusions()
-    {
-        _settings.ExcludedAccounts = ExcludedText.Split(['\r', '\n', ',', ';'], StringSplitOptions.RemoveEmptyEntries).ToList();
-        if (TrySaveSettings()) { ExclusionsStatus = SavedText; Raise(nameof(ExclusionsStatus)); }
-        LoadExclusionFields();
         Reanalyze();
     }
 
