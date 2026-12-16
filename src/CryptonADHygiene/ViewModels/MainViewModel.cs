@@ -36,7 +36,7 @@ public sealed class MainViewModel : ObservableObject
     private readonly CredentialStore _credStore;
     private string? _savedUser;
     private int _settingsSection;
-    private string _server = "", _status = "Bağlı değil. \"Bağlan ve tara\" ile oturum açmış kullanıcının etki alanını tarayın.";
+    private string _server = "", _status = "";
     private string _memberSearch = "";
     private AnalysisReport? _report;
     private string _staleDays = "", _pwdDays = "", _kerbDays = "", _krbtgtDays = "", _excluded = "";

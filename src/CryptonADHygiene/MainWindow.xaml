@@ -138,13 +138,34 @@
 
         <TabControl Margin="0" SelectedIndex="{Binding SelectedTabIndex}">
             <TabItem Header="Özet">
-                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <Grid>
+                    <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" MaxWidth="520"
+                                Visibility="{Binding HasReport, Converter={StaticResource InverseBoolToVis}}">
+                        <TextBlock Style="{StaticResource Icon}" Text="&#xE8F1;" FontSize="40" Foreground="{StaticResource Accent}"
+                                   HorizontalAlignment="Center" Margin="0,0,0,16"/>
+                        <TextBlock Text="Henüz tarama yapılmadı" FontSize="20" FontWeight="SemiBold"
+                                   HorizontalAlignment="Center" Margin="0,0,0,10"/>
+                        <TextBlock Style="{StaticResource Hint}" TextAlignment="Center" TextWrapping="Wrap"
+                                   HorizontalAlignment="Center"
+                                   Text="Etki alanına bağlanıp “Bağlan ve tara” ile başlayın. Eski hesaplar, parola yaşı, bayraklar, ayrıcalıklı gruplar ve Kerberoasting burada görünür."/>
+                        <WrapPanel HorizontalAlignment="Center" Margin="0,22,0,0">
+                            <Border Background="{StaticResource AccentSoft}" CornerRadius="12" Padding="12,5" Margin="4">
+                                <TextBlock Text="Eski hesaplar" Foreground="{StaticResource TextDim}" FontSize="12"/>
+                            </Border>
+                            <Border Background="{StaticResource AccentSoft}" CornerRadius="12" Padding="12,5" Margin="4">
+                                <TextBlock Text="Parola yaşı" Foreground="{StaticResource TextDim}" FontSize="12"/>
+                            </Border>
+                            <Border Background="{StaticResource AccentSoft}" CornerRadius="12" Padding="12,5" Margin="4">
+                                <TextBlock Text="Ayrıcalıklı gruplar" Foreground="{StaticResource TextDim}" FontSize="12"/>
+                            </Border>
+                            <Border Background="{StaticResource AccentSoft}" CornerRadius="12" Padding="12,5" Margin="4">
+                                <TextBlock Text="Kerberoasting" Foreground="{StaticResource TextDim}" FontSize="12"/>
+                            </Border>
+                        </WrapPanel>
+                    </StackPanel>
+                <ScrollViewer VerticalScrollBarVisibility="Auto"
+                              Visibility="{Binding HasReport, Converter={StaticResource BoolToVis}}">
                     <StackPanel Margin="20,16,20,20">
-                        <StackPanel Visibility="{Binding HasReport, Converter={StaticResource InverseBoolToVis}}">
-                            <TextBlock Text="{Binding DomainText}" Style="{StaticResource H1}"/>
-                            <TextBlock Text="Henüz tarama yapılmadı. Etki alanına bağlanıp tarayın." Style="{StaticResource Hint}"/>
-                        </StackPanel>
-                        <StackPanel Visibility="{Binding HasReport, Converter={StaticResource BoolToVis}}">
                             <!-- Başlık + genel risk -->
                             <Grid Margin="0,0,0,14">
                                 <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
@@ -374,9 +395,9 @@
                                     </Border>
                                 </Grid>
                             </Grid>
-                        </StackPanel>
                     </StackPanel>
                 </ScrollViewer>
+                </Grid>
             </TabItem>
             <TabItem Header="{Binding Stale.Header}" Content="{Binding Stale}"/>
             <TabItem Header="{Binding PwdAge.Header}" Content="{Binding PwdAge}"/>
