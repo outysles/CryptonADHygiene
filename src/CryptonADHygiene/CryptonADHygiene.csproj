@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <ItemGroup>
     <ProjectReference Include="..\Crypton.AD.Core\Crypton.AD.Core.csproj" />
@@ -33,6 +33,7 @@
   <ItemGroup>
     <Using Include="System.IO" />
     <Resource Include="..\..\assets\app.ico" Link="Assets\app.ico" />
+    <Resource Include="..\..\assets\logo.png" Link="Assets\logo.png" />
   </ItemGroup>
 
 </Project>
